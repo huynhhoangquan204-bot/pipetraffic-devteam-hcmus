@@ -654,3 +654,73 @@
     [/^Lý do từ quản trị viên: (.*)$/, 'Reason from the administrator: $1']
   ]);
 })();
+
+/* ===== Bổ sung bản dịch v24: trang cá nhân, đăng bài, đánh gậy / khiếu nại, tin nhắn, thời gian, trạng thái ===== */
+(function () {
+  if (!window.I18N || !I18N.add) return;
+  I18N.add({
+    // trạng thái / thời gian
+    'Kế hoạch': 'Planned', 'Đang làm': 'In progress', 'Tạm dừng': 'On hold', 'Hoàn thành': 'Completed', 'vừa xong': 'just now',
+    // trang cá nhân
+    'Về trang Pipe Traffic': 'Back to Pipe Traffic', 'Đang tải trang…': 'Loading page…', 'Không tìm thấy trang này.': 'This page was not found.',
+    'Chỉnh sửa trang': 'Edit page', 'Đóng chỉnh sửa': 'Close editor', 'Tài khoản': 'Account', 'Đăng nhập để theo dõi / kết bạn': 'Log in to follow / add friend',
+    '✓ Đang theo dõi': '✓ Following', '＋ Theo dõi': '＋ Follow', '✓ Bạn bè': '✓ Friends', '👥 Kết bạn': '👥 Add friend', 'Huỷ lời mời': 'Cancel request',
+    'Chấp nhận kết bạn': 'Accept friend request', 'Từ chối': 'Decline', 'Chấp nhận': 'Accept', '💬 Nhắn tin': '💬 Message', 'Nhắn tin': 'Message',
+    'Chỉnh sửa trang của bạn': 'Edit your page', 'Tên hiển thị': 'Display name', 'Tên trang (chữ lớn đầu trang; để trống thì dùng tên hiển thị)': 'Page name (large title; leave blank to use your display name)',
+    'Giới thiệu': 'About', 'Màu chủ đạo của trang': 'Page accent color', 'Đổi ảnh bìa': 'Change cover', 'Đổi logo': 'Change logo', 'Xoá ảnh bìa': 'Remove cover', 'Xoá logo': 'Remove logo', 'Lưu trang': 'Save page',
+    'Chưa có giới thiệu.': 'No bio yet.', 'Bài viết': 'Posts', 'Chưa có bài viết nào.': 'No posts yet.', 'Chưa có.': 'None yet.', 'Chưa có ai.': 'No one yet.',
+    'Người theo dõi': 'Followers', 'Đang theo dõi': 'Following', 'Bạn bè': 'Friends', 'Lời mời kết bạn': 'Friend requests',
+    'người theo dõi': 'followers', 'đang theo dõi': 'following', 'bạn bè': 'friends', 'Câu hỏi thường gặp': 'Frequently asked questions',
+    'Trang cá nhân': 'Profile', 'Quản lý dự án': 'Manage projects', 'Sửa nội dung': 'Edit content', 'Hành trình (Journey)': 'Journey',
+    'Đã đổi ảnh bìa': 'Cover updated', 'Đã đổi logo': 'Logo updated', 'Đã lưu trang cá nhân': 'Profile page saved', 'Đã lưu': 'Saved',
+    'Xanh da trời': 'Sky blue', 'Chàm': 'Indigo', 'Xanh lá': 'Green', 'Hồng': 'Pink', 'Tím': 'Violet', 'Xanh ngọc': 'Cyan', 'Cam': 'Orange',
+    // quản lý / đăng bài
+    'Sửa dự án': 'Edit project', 'Đăng dự án mới': 'Post a new project', 'Đăng dự án': 'Post project', 'Lưu thay đổi': 'Save changes', 'Huỷ': 'Cancel',
+    'Tên dự án': 'Project name', 'Mô tả': 'Description', 'Loại': 'Type', 'Thuộc dự án chính (chỉ cho dự án phụ)': 'Belongs to main project (sub-projects only)', '— Không —': '— None —',
+    'Trạng thái': 'Status', 'Tiến độ (%)': 'Progress (%)', 'Ảnh bìa dự án (tự thu nhỏ)': 'Project cover (auto-resized)', 'Dự án của bạn': 'Your projects', 'Chưa có dự án.': 'No projects yet.',
+    'Sửa cập nhật': 'Edit update', 'Đăng cập nhật theo tuần': 'Post a weekly update', 'Đăng cập nhật': 'Post update', 'Cập nhật tuần': 'Weekly update', 'Tuần': 'Week', 'Dự án': 'Project', 'Tiêu đề': 'Title', 'Nội dung': 'Content',
+    'Ảnh (tối đa 4, tự nén) · PDF nhỏ (dưới ~550KB)': 'Images (max 4, auto-compressed) · small PDF (under ~550KB)', 'Link video, PDF hoặc Google Drive (mỗi dòng một link)': 'Video, PDF or Google Drive links (one per line)',
+    'Hãy đăng một dự án trước.': 'Post a project first.', 'Chưa có mục nào.': 'No items yet.', 'Chưa có cập nhật.': 'No updates yet.', 'Sửa': 'Edit', 'Xoá': 'Delete', 'Xem': 'View',
+    'Tạo bài viết': 'Create post', 'Chỉnh sửa bài viết': 'Edit post', 'Bạn đang nghĩ gì? Đăng dự án mới…': 'What’s on your mind? Post a new project…', 'Bạn đang nghĩ gì? Mô tả ngắn về dự án…': 'What’s on your mind? Briefly describe the project…',
+    'Thêm vào bài viết của bạn': 'Add to your post', 'Đăng': 'Post', 'Lưu': 'Save', 'Xoá bài viết': 'Delete post', 'Ảnh bìa': 'Cover', 'Tổng quan': 'Overview', 'Hướng dẫn sử dụng': 'User guide',
+    'Hành trình': 'Journey', 'Thành viên & nguyên tắc': 'Team & rules', 'Bài toán & giải pháp': 'Problems & solutions', 'Video & bình luận': 'Video & comments', 'Đánh giá & FAQ': 'Reviews & FAQ', 'Liên hệ': 'Contact',
+    'Chọn dự án': 'Choose project', 'Dự án mới': 'New project', 'Xong': 'Done',
+    'Ảnh minh hoạ cho Bài toán (tối đa 3)': 'Illustrations for the Problem (max 3)', 'Ảnh minh hoạ cho Giải pháp (tối đa 3)': 'Illustrations for the Solution (max 3)',
+    'Bài toán': 'Problem', 'Giải pháp': 'Solution', 'Tối đa 3 ảnh': 'Maximum 3 images', 'Bỏ ảnh': 'Remove image',
+    'Nhãn tuần': 'Week label', 'Họ tên': 'Full name', 'Vai trò (dưới tên)': 'Role (under the name)', 'Mô tả ngắn (1–2 dòng)': 'Short description (1–2 lines)', 'Mô tả chi tiết': 'Detailed description', 'Ảnh đại diện': 'Profile photo',
+    'Màu': 'Color', 'Màu viền': 'Border color', 'Nội dung nhận xét': 'Review text', 'Chức danh': 'Job title', 'Số sao': 'Stars', 'Câu hỏi': 'Question', 'Nguyên tắc': 'Rule', 'Giải thích': 'Explanation',
+    'hoặc dán link ảnh https://...': 'or paste an image link https://...', 'Ghi chú cuối': 'Closing note', 'Lời giới thiệu ngắn': 'Short intro',
+    // đánh gậy / khiếu nại
+    'Khiếu nại': 'Appeal', 'Đã khiếu nại': 'Appealed', 'Gửi khiếu nại': 'Send appeal', 'Khiếu nại bài đăng bị đánh gậy': 'Appeal a struck post', 'Lý do khiếu nại…': 'Reason for your appeal…',
+    'Hãy nhập lý do (ít nhất 5 ký tự)': 'Please enter a reason (at least 5 characters)', 'Đã gửi khiếu nại. Quản trị viên sẽ xem xét.': 'Appeal sent. The administrator will review it.',
+    'Bài đăng không còn nữa': 'This post is no longer available', 'Bài đăng không còn nữa.': 'This post is no longer available.', 'Bỏ đánh dấu': 'Remove bookmark', 'Đánh dấu': 'Bookmark',
+    // menu bài viết
+    'Chia sẻ': 'Share', 'Sao chép liên kết': 'Copy link', 'Không quan tâm': 'Not interested', 'Đã ẩn bài viết này khỏi danh sách của bạn': 'This post is hidden from your list',
+    'Đã sao chép liên kết': 'Link copied', 'Đã sao chép liên kết để chia sẻ': 'Link copied for sharing', 'Đã đánh dấu bài viết': 'Post bookmarked', 'Đã bỏ đánh dấu': 'Bookmark removed', 'Đã đánh dấu': 'Bookmarked',
+    'Các dự án bạn đã đánh dấu bằng nút ⋯ trên bài viết (lưu trên thiết bị này).': 'Projects you bookmarked with the ⋯ button on a post (saved on this device).', 'Bạn chưa đánh dấu dự án nào.': 'You haven’t bookmarked any projects yet.',
+    // tin nhắn
+    'Tin nhắn': 'Messages', 'Đoạn chat': 'Chats', 'Kết quả tìm kiếm': 'Search results', 'Tìm người dùng để nhắn tin…': 'Search users to message…', 'Nhắn tin…': 'Type a message…', 'Gửi': 'Send',
+    'Chọn người để nhắn tin': 'Choose someone to message', 'Nhắn riêng': 'Private chat', 'Tin nhắn mới': 'New message', 'Tin nhắn đã thu hồi': 'Message unsent',
+    'Không tìm thấy người dùng nào.': 'No users found.', 'Chưa có tin nhắn. Hãy gửi lời chào!': 'No messages yet. Say hello!', 'Đăng nhập để nhắn tin cho mọi người.': 'Log in to message people.',
+    'Chưa có đoạn chat nào. Gõ tên vào ô tìm kiếm để nhắn cho bất kỳ ai, hoặc vào trang của họ và bấm “Nhắn tin”.': 'No chats yet. Type a name in the search box to message anyone, or open their page and press “Message”.',
+    'Trợ lý ảo Pipe Traffic': 'Pipe Traffic Virtual Assistant', 'Admin Pipe Traffic': 'Pipe Traffic Admin',
+    // bình luận
+    'Viết bình luận… (Enter để gửi, Shift+Enter xuống dòng)': 'Write a comment… (Enter to send, Shift+Enter for a new line)', 'Tên của bạn (để trống = Ẩn danh)': 'Your name (blank = Anonymous)', 'Ẩn danh': 'Anonymous',
+    'Chưa có bình luận nào. Hãy là người đầu tiên!': 'No comments yet. Be the first!', 'Đang tải bình luận…': 'Loading comments…', 'Thử lại': 'Retry',
+    'Chưa tải được bình luận. Thử lại': 'Could not load comments. Retry'
+  }, [
+    [/^(\d+) phút trước$/, '$1 min ago'], [/^(\d+) giờ trước$/, '$1 h ago'], [/^(\d+) ngày trước$/, '$1 d ago'], [/^(\d+) tháng trước$/, '$1 mo ago'], [/^(\d+) năm trước$/, '$1 y ago'],
+    [/^(.*) · thuộc (.*)$/, '$1 · part of $2'],
+    [/^♥ (\d+) · 💬 (\d+) · (.*)$/, (m, a, b, rest) => '♥ ' + a + ' · 💬 ' + b + ' · ' + rest.split(' · ').map(x => I18N.tr(x)).join(' · ')],
+    [/^Huỷ kết bạn với (.*)\?$/, 'Unfriend $1?'],
+    [/^Dự án mới \((.*)\)$/, (m, k) => 'New project (' + I18N.tr(k) + ')'],
+    [/^Bài đăng “(.*)” đã bị đánh gậy và không còn hiển thị công khai\.$/, 'Your post “$1” has been struck and is no longer publicly visible.'],
+    [/^Lý do: (.*)$/, 'Reason: $1'],
+    [/^Bạn đã khiếu nại: (.*)$/, 'You appealed: $1'],
+    [/^Tài khoản bị khóa đăng bài đến (.*)$/, 'Your account is blocked from posting until $1'],
+    [/^Tài khoản của bạn bị khóa đăng bài đến (.*) \(do bị đánh gậy từ 3 lần\)\.$/, 'Your account is blocked from posting until $1 (3 strikes).'],
+    [/^Mỗi người tối đa (\d+) dự án$/, 'Each person can have at most $1 projects'],
+    [/^Bạn: (.*)$/, 'You: $1'],
+    [/^Xoá dự án này và các cập nhật của nó\?$/, 'Delete this project and its updates?']
+  ]);
+})();
