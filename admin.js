@@ -2,7 +2,9 @@ const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = t => new Date(t).toLocaleString(window.I18N && I18N.lang() === 'en' ? 'en-GB' : 'vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2000); };
-let tab = 'projects', editing = null, thread = null;
+let tab = 'projects', editing = null, thread = null, pfilter = 'all';
+const MGMT = [['updates', 'Cập nhật tuần'], ['content', 'Nội dung trang'], ['site', 'Video & Liên hệ'], ['comments', 'Bình luận'], ['bot', 'Dạy bot']];   // chuyển vào Trang cá nhân
+const menuOf = k => (MGMT.some(m => m[0] === k) ? 'profile' : k);
 
 function login() {
   $('#nav').innerHTML = '<button type="button" id="langBtn" class="nav-ico lang"><span aria-hidden="true">🌐</span><b></b></button><button type="button" id="themeBtn" class="nav-ico theme">🌙</button>'; if (window.I18N && I18N.bind) I18N.bind(); admToggle(true); $('#admMenu').innerHTML = ''; $('#admBtn').hidden = true;
@@ -68,9 +70,9 @@ document.addEventListener('click', e => { if (admMenu.classList.contains('open')
 
 function nav() {
   const old = Date.now() - (+localStorage.getItem('pt_last_backup') || 0) > 7 * 864e5;
-  const t = [['projects', 'Dự án', '📁'], ['updates', 'Cập nhật tuần', '🗓️'], ['content', 'Nội dung', '📝'], ['site', 'Video & Liên hệ', '🎬'], ['comments', 'Bình luận', '💬', pendCmt], ['bot', 'Dạy Bot', '🤖', pendBot], ['users', 'Người dùng', '👤'], ['backup', old ? 'Sao lưu ⚠' : 'Sao lưu', '💾']];
+  const t = [['profile', 'Trang cá nhân', '👤', pendCmt], ['users', 'Người dùng', '👥'], ['backup', old ? 'Sao lưu ⚠' : 'Sao lưu', '💾'], ['projects', 'Dự án', '📁']];
   admBtn.hidden = false;   // các tab chuyển vào menu ☰, trên thanh chỉ còn nút Thoát
-  admMenu.innerHTML = t.map(([k, v, ic, n]) => `<a href="#" data-t="${k}" class="${tab === k ? 'on' : ''}"><span>${ic}</span><span>${v}</span>${n ? `<span class="nbadge">${n}</span>` : ''}</a>`).join('');
+  admMenu.innerHTML = t.map(([k, v, ic, n]) => `<a href="#" data-t="${k}" class="${menuOf(tab) === k ? 'on' : ''}"><span>${ic}</span><span>${v}</span>${n ? `<span class="nbadge">${n}</span>` : ''}</a>`).join('');
   // Thanh trên: Chat với người dùng (popup, số hội thoại chờ trả lời) · Ngôn ngữ · Giao diện tối · Thoát
   $('#nav').innerHTML = `<button type="button" id="cmtBtn" class="nav-ico cmt${window.AdminChat && AdminChat.isOpen() ? ' on' : ''}" title="Chat với người dùng" aria-label="Chat với người dùng">💬${waitMsg ? `<span class="nbadge">${waitMsg}</span>` : ''}<span class="lbl">Chat</span></button>`
     + '<button type="button" id="langBtn" class="nav-ico lang"><span aria-hidden="true">🌐</span><b></b></button>'
@@ -79,7 +81,7 @@ function nav() {
   if (window.I18N && I18N.bind) I18N.bind();
   $('#cmtBtn').onclick = () => { admToggle(true); AdminChat.toggle(); nav(); };
   admMenu.querySelectorAll('[data-t]').forEach(x => x.onclick = e => { e.preventDefault(); tab = x.dataset.t; editing = null; thread = null; admToggle(true); render(); });
-  $('#out').onclick = async () => { admToggle(true); stopLive(); stopBadges(); await Store.adminLogout(); login(); };
+  $('#out').onclick = async () => { admToggle(true); stopLive(); stopBadges(); if (window.Presence) Presence.stop(); await Store.adminLogout(); login(); };
 }
 
 
@@ -94,7 +96,13 @@ async function render() {
   app.innerHTML = '<div class="loading">Đang tải…</div>';
   if (!await Store.isAdmin()) { stopBadges(); return login(); }
   nav(); if (!badgeOff.length) startBadges();
-  try { await ({ projects, updates, content, site, comments, messages, bot: botTab, users, backup })[tab](); } catch (e) { app.innerHTML = '<p class="err">Lỗi: ' + esc(e.message) + '</p>'; }
+  if (window.Presence) Presence.start('admin');
+  if (!window.__apLoaded) { window.__apLoaded = 1; Store.get('site', 'admin_profile').then(d => { if (d && Avatar.ok(d.avatar)) Avatar.adminImg = d.avatar; }).catch(() => {}); }
+  try { await ({ projects, profile: profileTab, updates, content, site, comments, messages, bot: botTab, users, backup })[tab]();
+    if (MGMT.some(m => m[0] === tab)) {   // trang quản lý nội dung: có nút quay lại Trang cá nhân
+      app.insertAdjacentHTML('afterbegin', '<a href="#" class="plink" data-back>&larr; Trang cá nhân</a>');
+      const bk = app.querySelector('[data-back]'); if (bk) bk.onclick = e => { e.preventDefault(); tab = 'profile'; editing = null; render(); };
+    } } catch (e) { app.innerHTML = '<p class="err">Lỗi: ' + esc(e.message) + '</p>'; }
 }
 
 
@@ -157,6 +165,38 @@ async function bgShrink(file) {
   return out;
 }
 
+
+/* ===== Trang cá nhân admin: avatar + tên (lưu ở site/admin_profile) và lối vào các mục quản lý nội dung ===== */
+async function profileTab() {
+  const d = (await Store.get('site', 'admin_profile').catch(() => null)) || {}, nm = d.name || 'Admin';
+  app.innerHTML = `<div class="card narrow pf"><div id="pfAv">${Avatar.html({ name: nm, avatar: d.avatar }, 'lg')}</div><h1>${esc(nm)}</h1><p class="muted">Quản trị viên Pipe Traffic</p>
+    <input type="file" id="pfFile" accept="image/*" hidden>
+    <div class="row" style="justify-content:center;gap:10px"><button class="btn" id="pfPick">${Avatar.ok(d.avatar) ? 'Đổi avatar' : 'Chọn avatar'}</button>${Avatar.ok(d.avatar) ? '<button class="btn ghost" id="pfDel">Xoá ảnh</button>' : ''}</div>
+    <p class="muted pf-note">Ảnh được cắt vuông và thu nhỏ tự động, hiện cạnh tin nhắn của admin trong khung chat.</p>
+    <form id="pfForm" class="pf-form" autocomplete="off"><label>Tên hiển thị</label><input name="name" required maxlength="40" value="${esc(nm)}"><button class="btn pf-save">Lưu thông tin</button></form></div>
+  <div class="card" style="margin-top:14px"><h2>Quản lý nội dung</h2><p class="sub">Đăng cập nhật theo tuần, sửa nội dung trang, video, duyệt bình luận và dạy bot.</p>
+    <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">${MGMT.map(([k, v]) => `<button class="btn ghost sm" data-go="${k}">${v}${k === 'comments' && pendCmt ? ` (${pendCmt})` : ''}${k === 'bot' && pendBot ? ` (${pendBot})` : ''}</button>`).join('')}</div></div>`;
+  const save = async o => { try { await Store.put('site', { ...d, ...o, id: 'admin_profile' }); if ('avatar' in o) Avatar.adminImg = Avatar.ok(o.avatar) ? o.avatar : ''; toast('Đã lưu'); profileTab(); } catch (x) { toast(x.message || 'Chưa lưu được'); } };
+  $('#pfPick').onclick = () => $('#pfFile').click();
+  $('#pfFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await save({ avatar: await Media.avatar(f, 160, .82) }); } catch (x) { toast(x.message); } };
+  if ($('#pfDel')) $('#pfDel').onclick = () => save({ avatar: '' });
+  $('#pfForm').onsubmit = e => { e.preventDefault(); const n = new FormData(e.target).get('name').trim(); if (n) save({ name: n }); };
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; editing = null; render(); });
+}
+
+/* Hộp nhập lý do đánh gậy (bắt buộc) */
+function askReason(title) {
+  return new Promise(ok => {
+    const o = document.createElement('div'); o.className = 'adm-modal';
+    o.innerHTML = `<form class="adm-dlg"><h3>${esc(title)}</h3><p class="muted">Dự án bị đánh gậy sẽ không được đăng công khai. Bạn phải nhập lý do; chủ dự án sẽ thấy lý do này.</p><textarea name="r" rows="4" required minlength="5" maxlength="500" placeholder="Lý do đánh gậy…"></textarea><div class="adm-dlg-act"><button type="button" class="btn ghost" data-x>Huỷ</button><button class="btn warn">Đánh gậy</button></div></form>`;
+    document.body.appendChild(o); const t = o.querySelector('textarea'); t.focus();
+    const done = v => { o.remove(); ok(v); };
+    o.querySelector('[data-x]').onclick = () => done(null);
+    o.onclick = ev => { if (ev.target === o) done(null); };
+    o.querySelector('form').onsubmit = ev => { ev.preventDefault(); const v = t.value.trim(); if (v.length < 5) { toast('Hãy nhập lý do (ít nhất 5 ký tự)'); return; } done(v); };
+  });
+}
+
 async function projects() {
   const ps = await Store.list('projects'), e = ps.find(p => p.id === editing) || {};
   let bg = /^data:image\/(jpeg|png|webp|gif);base64,/.test(e.bgImg || '') ? e.bgImg : '';
@@ -164,11 +204,20 @@ async function projects() {
   const team = ps.filter(p => !p.ownerUid), comm = ps.filter(p => p.ownerUid);
   const mains = team.filter(p => p.kind !== 'sub'), subs = team.filter(p => p.kind === 'sub');
   const nameOf = id => (ps.find(p => p.id === id) || {}).name || '';
-  const row = (p, own) => `<div class="item"><div><b>${esc(p.name)}</b> <span class="tag">${esc(p.status)}</span> <small class="muted">${pct(p.progress)}%${p.bgImg ? ' · có ảnh nền' : ''}${p.kind === 'sub' && p.parentId && nameOf(p.parentId) ? ' · thuộc: ' + esc(nameOf(p.parentId)) : ''}${own ? ' · bởi ' + esc(p.ownerName || p.owner || '?') : ''}</small></div>
-    <div>${own ? `<a class="btn ghost sm" href="index.html#/p/${p.id}" target="_blank" rel="noopener">Xem</a> ` : `<button class="btn ghost sm" data-e="${p.id}">Sửa</button> <button class="btn ghost sm" data-k="${p.id}">${p.kind === 'sub' ? '→ Chính' : '→ Phụ'}</button> `}<button class="btn danger" data-d="${p.id}">Xoá</button></div></div>`;
-  const grp = (t, list, own) => `<h3 style="margin:14px 0 6px">${t} (${list.length})</h3>` + (list.map(p => row(p, own)).join('') || '<p class="muted">Chưa có.</p>');
-  app.innerHTML = `<h1>Dự án</h1><p class="sub">Chia thành <b>dự án chính</b> và <b>dự án phụ</b>; thêm, sửa, đổi loại hoặc xoá dự án hiển thị trên trang chính.</p>
-  <div class="card"><h2>${e.id ? 'Sửa dự án' : 'Thêm dự án'}</h2><form id="f"><label>Tên</label><input name="name" required value="${esc(e.name)}">
+  const strikesOf = u => ps.filter(p => p.ownerUid === u).reduce((n, p) => n + (p.strikes || []).length, 0);
+  const pcard = p => {
+    const own = !!p.ownerUid, par = p.kind === 'sub' && p.parentId && nameOf(p.parentId) ? ' · thuộc: ' + esc(nameOf(p.parentId)) : '';
+    const th = /^data:image\/(jpeg|png|webp|gif);base64,/.test(p.bgImg || '') ? `<img src="${esc(p.bgImg)}" alt="">` : `<span class="yc-ph">${esc(String(p.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+    return `<div class="adm-pc${p.strike ? ' struck' : ''}"><div class="adm-pc-th">${th}<span class="adm-pc-k">${p.kind === 'sub' ? 'Phụ' : 'Chính'}</span>${own ? '<span class="adm-pc-k u">Người dùng</span>' : ''}<span class="adm-pc-pct">${pct(p.progress)}%</span><div class="adm-pc-bar"><i style="width:${pct(p.progress)}%"></i></div></div>
+      <div class="adm-pc-body"><b>${esc(p.name)}</b><small class="muted">${esc(own ? (p.ownerName || p.owner || '?') : (p.owner || 'Pipe Traffic'))} · ${esc(p.status || '')}${par}${own && strikesOf(p.ownerUid) ? ` · ${strikesOf(p.ownerUid)} gậy` : ''}</small>
+      ${p.strike ? `<div class="adm-strike"><b>Đã đánh gậy</b> · ${fmt(p.strike.ts)}<br>Lý do: ${esc(p.strike.reason || '')}</div>` : ''}
+      <div class="adm-pc-act"><a class="btn ghost sm" href="index.html#/p/${p.id}" target="_blank" rel="noopener">Xem</a>${own ? '' : ` <button class="btn ghost sm" data-e="${p.id}">Sửa</button> <button class="btn ghost sm" data-k="${p.id}">${p.kind === 'sub' ? '→ Chính' : '→ Phụ'}</button>`}
+      ${p.strike ? `<button class="btn ghost sm" data-us="${p.id}">Gỡ gậy</button>` : `<button class="btn sm warn" data-st="${p.id}">Đánh gậy</button>`} <button class="btn danger" data-d="${p.id}">Xoá</button></div></div></div>`;
+  };
+  const FL = [['all', 'Tất cả', ps], ['main', 'Dự án chính', ps.filter(p => p.kind !== 'sub')], ['sub', 'Dự án phụ', ps.filter(p => p.kind === 'sub')], ['user', 'Của người dùng', comm], ['strike', 'Bị đánh gậy', ps.filter(p => p.strike)]];
+  const shown = (FL.find(f => f[0] === pfilter) || FL[0])[2];
+  app.innerHTML = `<h1>Dự án</h1><p class="sub">Tất cả dự án trên web (của nhóm và của người dùng). Admin có thể <b>đánh gậy</b> (bắt buộc ghi lý do): dự án bị đánh gậy sẽ không được đăng công khai, chủ dự án vẫn thấy cùng lý do.</p>
+  <details class="card" ${e.id ? 'open' : ''}><summary style="cursor:pointer;font-weight:700">${e.id ? 'Sửa dự án' : '+ Thêm dự án của nhóm'}</summary><form id="f" style="margin-top:10px"><label>Tên</label><input name="name" required value="${esc(e.name)}">
   <label>Mô tả</label><textarea name="desc">${esc(e.desc)}</textarea>
   <div class="two"><div><label>Loại dự án</label><select name="kind"><option value="main" ${e.kind !== 'sub' ? 'selected' : ''}>Dự án chính</option><option value="sub" ${e.kind === 'sub' ? 'selected' : ''}>Dự án phụ</option></select></div>
   <div><label>Thuộc dự án chính (chỉ áp dụng cho dự án phụ)</label><select name="parentId"><option value="">— Không —</option>${mains.filter(m => m.id !== e.id).map(m => `<option value="${m.id}" ${e.parentId === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></div></div>
@@ -176,9 +225,9 @@ async function projects() {
   <div><label>Tiến độ (%)</label><div class="prog"><input type="range" id="pr" min="0" max="100" step="1" value="${P}" aria-label="Kéo để chỉnh tiến độ"><input type="text" id="pn" name="progress" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="${P}" aria-label="Tiến độ (%)"></div></div></div>
   <label>Chủ dự án</label><input name="owner" value="${esc(e.owner || 'Admin')}">
   <label>Ảnh bìa dự án (hiện giữa đầu thẻ; ảnh tĩnh tự thu nhỏ, hỗ trợ GIF động ≤ 650KB)</label><input type="file" id="pbg" accept="image/*"><div class="pthumbs" id="pbgPrev"></div>
-  <button class="btn">${e.id ? 'Lưu thay đổi' : 'Thêm dự án'}</button>${e.id ? ' <button type="button" class="btn ghost" id="x">Huỷ</button>' : ''}</form></div>
-  <div class="card" style="margin-top:14px">${grp('Dự án chính', mains)}${grp('Dự án phụ', subs)}</div>
-  ${comm.length ? `<div class="card" style="margin-top:14px">${grp('Dự án do người dùng đăng', comm, true)}<small class="muted">Người dùng tự quản lý dự án của họ ở trang riêng. Admin chỉ xem và xoá khi cần kiểm duyệt.</small></div>` : ''}`;
+  <button class="btn">${e.id ? 'Lưu thay đổi' : 'Thêm dự án'}</button>${e.id ? ' <button type="button" class="btn ghost" id="x">Huỷ</button>' : ''}</form></details>
+  <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:14px">${FL.map(([k, v, l]) => `<button class="btn ${pfilter === k ? '' : 'ghost'} sm" data-pf="${k}">${v} (${l.length})</button>`).join('')}</div>
+  <div class="adm-grid">${shown.map(pcard).join('') || '<p class="muted">Không có dự án nào ở mục này.</p>'}</div>`;
   const drawBg = () => { $('#pbgPrev').innerHTML = bg ? `<div class="pth" style="width:120px"><img src="${esc(bg)}" alt="Ảnh nền"><button type="button" id="pbgRm" aria-label="Bỏ ảnh nền">×</button></div>` : ''; if ($('#pbgRm')) $('#pbgRm').onclick = () => { bg = ''; drawBg(); }; };
   drawBg();
   $('#pbg').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; try { bg = await bgShrink(f); drawBg(); } catch (x) { toast(x.message); } };
@@ -200,6 +249,20 @@ async function projects() {
     editing = null; toast('Đã lưu · ' + (f.kind === 'sub' ? 'dự án phụ' : 'dự án chính') + ' · tiến độ ' + progress + '%'); render();
   };
   if ($('#x')) $('#x').onclick = () => { editing = null; render(); };
+  document.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { pfilter = b.dataset.pf; render(); });
+  document.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
+    const p = ps.find(x => x.id === b.dataset.st); if (!p) return;
+    const r = await askReason('Đánh gậy: ' + p.name); if (!r) return;
+    const st = { reason: r, ts: Date.now(), by: 'admin' };
+    try { await Store.put('projects', { ...p, strike: st, strikes: [...(p.strikes || []), st] }); } catch (x) { return toast(x.message); }
+    toast('Đã đánh gậy · dự án không còn hiển thị công khai'); render();
+  });
+  document.querySelectorAll('[data-us]').forEach(b => b.onclick = async () => {
+    const p = ps.find(x => x.id === b.dataset.us); if (!p || !confirm('Gỡ gậy? Dự án sẽ hiển thị công khai trở lại.')) return;
+    const o = { ...p }; delete o.strike;
+    try { await Store.put('projects', o); } catch (x) { return toast(x.message); }
+    toast('Đã gỡ gậy'); render();
+  });
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { editing = b.dataset.e; render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {   // đổi nhanh giữa dự án chính / phụ
     const p = ps.find(x => x.id === b.dataset.k); if (!p) return;
@@ -500,3 +563,15 @@ async function backup() {
 }
 
 render();
+
+
+/* Bản dịch cho phần mới của trang admin */
+if (window.I18N && I18N.add) I18N.add({
+  'Trang cá nhân': 'Profile', 'Người dùng': 'Users', 'Sao lưu': 'Backup', 'Dự án': 'Projects', 'Quản lý nội dung': 'Content management',
+  'Cập nhật tuần': 'Weekly updates', 'Nội dung trang': 'Page content', 'Video & Liên hệ': 'Video & Contact', 'Bình luận': 'Comments', 'Dạy bot': 'Teach bot',
+  'Đánh gậy': 'Strike', 'Gỡ gậy': 'Remove strike', 'Đã đánh gậy': 'Struck', 'Huỷ': 'Cancel', 'Xem': 'View', 'Sửa': 'Edit', 'Xoá': 'Delete',
+  'Tất cả': 'All', 'Dự án chính': 'Main projects', 'Dự án phụ': 'Sub-projects', 'Của người dùng': 'By users', 'Bị đánh gậy': 'Struck',
+  'Lý do đánh gậy…': 'Reason for the strike…', '+ Thêm dự án của nhóm': '+ Add a team project', '← Trang cá nhân': '← Profile',
+  'Tên hiển thị': 'Display name', 'Lưu thông tin': 'Save', 'Đổi avatar': 'Change avatar', 'Chọn avatar': 'Choose avatar', 'Xoá ảnh': 'Remove photo',
+  'Quản trị viên Pipe Traffic': 'Pipe Traffic administrator'
+}, [[/^(\d+) gậy$/, '$1 strikes'], [/^Lý do: (.*)$/, 'Reason: $1']]);
