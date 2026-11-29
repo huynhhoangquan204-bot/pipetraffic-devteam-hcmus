@@ -24,7 +24,7 @@
     <link rel="icon" type="image/jpeg" href="logo.jpg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=21">
+    <link rel="stylesheet" href="style.css?v=22">
     <script>try{var t=localStorage.getItem('pt_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
     <script>
     // Nếu trang không chạy được (thiếu file, lỗi script) thì báo rõ thay vì để trống
@@ -256,7 +256,7 @@
                 </form>
                 <div id="authSlot" class="hidden"></div>
                 <div class="sr-right flex items-center gap-2">
-                    <button type="button" id="notifyBtnTop" data-notify class="nav-ico nt-top" aria-label="Thông báo"><i class="fa-regular fa-bell-slash"></i></button>
+                    <div id="authTop" class="auth-top"></div>
                     <button type="button" data-chat-open aria-label="Mở khung chat" class="nav-chat w-10 h-10 flex items-center justify-center rounded-lg bg-sky-600 text-white shadow-md shadow-sky-600/30"><i class="fa-solid fa-comment-dots"></i><span class="nav-chat-t">Chat</span></button>
                     <!-- (đã chuyển nút ☰ sang bên trái) -->  <!-- <--- SỬA Ở ĐÂY -->
                 </div>
@@ -269,6 +269,9 @@
     <aside id="mobile-menu" class="side-drawer space-y-3" aria-hidden="true">
         <a href="#/" onclick="toggleMobileMenu(true)" class="block py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100"><i class="fa-solid fa-folder-open text-sky-500 mr-2"></i> Dự Án</a>
         <button type="button" data-contact onclick="toggleMobileMenu(true)" class="block w-full text-left py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100"><i class="fa-solid fa-address-book text-sky-500 mr-2"></i> Liên Hệ</button>
+        <div class="mn-h">Bạn</div>
+        <a href="#/saved" onclick="toggleMobileMenu(true)" class="block py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100"><i class="fa-solid fa-bookmark text-sky-500 mr-2"></i> Trang đánh dấu</a>
+        <div id="menuSettings"></div>
         <div id="authSlotM"></div>
     </aside>
     <!-- KẾT THÚC: Menu trượt bên trái -->
@@ -928,7 +931,7 @@
     <script src="config.js"></script>
     <script src="i18n.js?v=19"></script>
     <script src="store.js?v=20"></script>
-    <script src="script.js?v=21"></script>
+    <script src="script.js?v=22"></script>
     <script src="content.js?v=19"></script>
     <script src="botintents.js?v=19"></script>
     <script src="bot.js?v=19"></script>
@@ -937,9 +940,9 @@
     <script src="messenger.js?v=20"></script>
     <script src="search.js?v=20"></script>
     <script src="pweye.js?v=20"></script>
-    <script src="social.js?v=20"></script>
+    <script src="social.js?v=22"></script>
     <script src="dm.js?v=20"></script>
     <script src="extras.js?v=20"></script>
-    <script src="app.js?v=21"></script>
+    <script src="app.js?v=22"></script>
 </body>
 </html>
