@@ -35,12 +35,29 @@
   const nameOf = (id, hint) => { const u = people.profs[id]; return (u && (u.pageName || u.name)) || hint || 'Người dùng'; };
   const userOf = (id, hint) => people.profs[id] || { id, name: hint || 'Người dùng' };
 
+  /* ---------- Ngữ cảnh cho thả cảm xúc / trả lời / chuyển tiếp / thu hồi trong chat riêng ---------- */
+  let savedCtx = null;
+  const dmCtx = {
+    uid: () => (cur() || {}).id,
+    th: id => { const x = dmCtx.find(id), me = cur(); return x && me ? (x.from === me.id ? x.to : x.from) : null; },   // người còn lại trong đoạn chat
+    find: id => [...out, ...inn].find(x => x.id === id),
+    redraw: () => draw(), noEdit: true,
+    targets: async () => { await loadPeople(); return people.friends.filter(id => id !== peer && !isBlocked(id)).map(id => ({ id, name: nameOf(id), av: Avatar.html(userOf(id), 'sm', true), send: m => DM.forward(id, m) })); },
+    recall: async id => { const x = dmCtx.find(id); if (!x) return; const d = { ...x, text: '', recalled: true }; delete d.media; delete d.reply; delete d.proj; await Store.put('dms', d); }
+  };
+  const useCtx = () => { if (window.Msgx && Msgx.ctx !== dmCtx) { savedCtx = Msgx.ctx; Msgx.ctx = dmCtx; } };
+  const freeCtx = () => { if (window.Msgx && Msgx.ctx === dmCtx) Msgx.ctx = savedCtx; };
+  document.addEventListener('click', e => { if (window.Msgx && Msgx.ctx === dmCtx && !e.target.closest('#dmBox,#rxPop,#msgMenu,.emo-panel,#fwOv,#msgEdit')) freeCtx(); }, true);
+
   /* ---------- Theo dõi tin nhắn của người đang đăng nhập ---------- */
   function sync() {
     const m = cur(), id = m ? m.id : null;
     if (id === forUid) return;
-    offs.splice(0).forEach(f => f()); out = []; inn = []; first = { o: true, i: true }; forUid = id; peer = null; built = null; ping();
+    offs.splice(0).forEach(f => f()); if (window.Msgx) { Msgx.setReacts([], 'dm-own'); Msgx.setReacts([], 'dm-in'); } out = []; inn = []; first = { o: true, i: true }; forUid = id; peer = null; built = null; ping();
     if (!id) return;
+    const rr = scope => rs => { Msgx.setReacts(rs, scope); refresh(); };
+    offs.push(Store.listen('reacts', { where: ['uid', '==', id] }, rr('dm-own'), () => {}));
+    offs.push(Store.listen('reacts', { where: ['th', '==', id] }, rr('dm-in'), () => {}));
     offs.push(Store.listen('dms', { where: ['from', '==', id] }, ms => { out = ms; first.o = false; refresh(); }, () => {}));
     offs.push(Store.listen('dms', { where: ['to', '==', id] }, ms => {
       if (!first.i) {
@@ -64,6 +81,7 @@
     let box = $('#dmBox'); if (box) return box;
     const log = $('#chatLog'); if (!log) return null;
     box = document.createElement('div'); box.id = 'dmBox'; log.parentNode.insertBefore(box, log);
+    box.addEventListener('click', useCtx, true);
     box.addEventListener('click', e => {
       const t = e.target.closest('[data-dm-tab]');
       if (t) { const b = document.querySelector('[data-ct="' + t.dataset.dmTab + '"]'); if (b) b.click(); return; }
@@ -159,7 +177,7 @@
     const bl = isBlocked(peer), fm = $('#dmForm'), bn = $('#dmBlk'); if (fm) fm.style.display = bl ? 'none' : ''; if (bn) bn.hidden = !bl;
     const pr = pairOf(m.id, peer), list = all().filter(x => x.pair === pr || (x.from === peer && x.to === m.id) || (x.from === m.id && x.to === peer));
     const stick = !log.children.length || log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-    log.innerHTML = Chat.render(list.map(x => ({ id: x.id, who: x.from === m.id ? 'me' : 'them', mine: x.from === m.id, ts: x.ts, text: x.text, media: x.media, recalled: x.recalled, lk: x.lk, fwd: x.fwd, noact: true, av: `<a class="dm-avl" href="#/u/${esc(x.from === m.id ? m.id : peer)}" data-chat-close aria-label="Trang cá nhân">${Avatar.html(x.from === m.id ? userOf(m.id, m.name) : userOf(peer), 'sm')}</a>` })))
+    log.innerHTML = Chat.render(list.map(x => ({ id: x.id, who: x.from === m.id ? 'me' : 'them', mine: x.from === m.id, ts: x.ts, text: x.text, media: x.media, recalled: x.recalled, lk: x.lk, fwd: x.fwd, reply: x.reply, proj: x.proj, edited: false, list: Msgx.get(x.id), uid: m.id, av: `<a class="dm-avl" href="#/u/${esc(x.from === m.id ? m.id : peer)}" data-chat-close aria-label="Trang cá nhân">${Avatar.html(x.from === m.id ? userOf(m.id, m.name) : userOf(peer), 'sm')}</a>` })))
       || '<div class="pp-empty">Chưa có tin nhắn. Hãy gửi lời chào!</div>';
     if (stick) log.scrollTop = log.scrollHeight;
     Chat.paint(log);
@@ -186,7 +204,12 @@
     async forward(to, m) {   // chuyển tiếp một tin (từ chat Admin / chat khác) cho người dùng `to`
       const me = cur(); if (!me) throw new Error('Hãy đăng nhập để chuyển tiếp');
       if (!to || to === me.id) throw new Error('Người nhận không hợp lệ');
-      await Store.put('dms', { pair: pairOf(me.id, to), from: me.id, to, fromName: me.name, text: m.text || '', ...(m.media && m.media.length ? { media: m.media } : {}), fwd: true });
+      await Msgx.put('dms', { pair: pairOf(me.id, to), from: me.id, to, fromName: me.name, text: m.text || '', ...(m.media && m.media.length ? { media: m.media } : {}), fwd: true });
+    },
+    async shareProject(to, p) {   // gửi một dự án cho người dùng khác: người nhận thấy thẻ dự án, bấm vào mở trang dự án
+      const me = cur(); if (!me) throw new Error('Hãy đăng nhập để chia sẻ');
+      if (!to || to === me.id) throw new Error('Người nhận không hợp lệ');
+      await Msgx.put('dms', { pair: pairOf(me.id, to), from: me.id, to, fromName: me.name, text: 'Đã chia sẻ một dự án với bạn', proj: p });
     },
     visible: () => active && !!$('#chatPop') && !$('#chatPop').hidden,
     show() {   // app.js gọi khi đang ở tab "Mọi người"
@@ -197,6 +220,7 @@
       draw();
     },
     hide() {
+      freeCtx();
       if (!active && !$('#dmBox')) return;
       active = false; const box = $('#dmBox'), log = $('#chatLog'), form = $('#chatForm');
       if (box) box.style.display = 'none'; if (log) log.style.display = ''; if (form) form.style.display = '';
@@ -230,6 +254,10 @@
 .dm-form textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:12px;resize:none;background:#fff;color:inherit}
 .dm-hico{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.25);font-size:1.3rem}
 #dmBox .dm-top{position:relative}
+.dm-proj{display:block;width:240px;max-width:100%;margin:0 0 6px;border-radius:14px;overflow:hidden;background:#fff;color:#0f172a;text-align:left}
+.dm-proj .yc-w{padding:0;border:0}.dm-proj .yc-w:hover{transform:none;box-shadow:none;background:none}.dm-proj .yc-more{display:none}
+.dm-proj .yc-meta{padding:8px 10px}
+html[data-theme=dark] .dm-proj{background:#111c31;color:#e2e8f0}
 .dm-avl{flex:none;display:inline-flex;text-decoration:none;border-radius:50%}.dm-avl:hover{opacity:.85}
 .dm-more{flex:none;margin-left:auto;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:#f1f5f9;color:#475569;cursor:pointer;padding:0;transition:background .15s}
 .dm-more:hover{background:#e2e8f0}
