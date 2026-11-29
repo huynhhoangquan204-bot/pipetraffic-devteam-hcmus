@@ -127,7 +127,7 @@
     const log = $('#dmLog'); if (!log) return;
     const pr = pairOf(m.id, peer), list = all().filter(x => x.pair === pr || (x.from === peer && x.to === m.id) || (x.from === m.id && x.to === peer));
     const stick = !log.children.length || log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-    log.innerHTML = Chat.render(list.map(x => ({ id: x.id, who: x.from === m.id ? 'me' : 'them', mine: x.from === m.id, ts: x.ts, text: x.text, media: x.media, recalled: x.recalled, lk: x.lk, noact: true, av: Avatar.html(userOf(peer), 'sm') })))
+    log.innerHTML = Chat.render(list.map(x => ({ id: x.id, who: x.from === m.id ? 'me' : 'them', mine: x.from === m.id, ts: x.ts, text: x.text, media: x.media, recalled: x.recalled, lk: x.lk, fwd: x.fwd, noact: true, av: Avatar.html(userOf(peer), 'sm') })))
       || '<div class="pp-empty">Chưa có tin nhắn. Hãy gửi lời chào!</div>';
     if (stick) log.scrollTop = log.scrollHeight;
     Chat.paint(log);
@@ -151,6 +151,11 @@
 
   const DM = window.DM = {
     sync, unread,
+    async forward(to, m) {   // chuyển tiếp một tin (từ chat Admin / chat khác) cho người dùng `to`
+      const me = cur(); if (!me) throw new Error('Hãy đăng nhập để chuyển tiếp');
+      if (!to || to === me.id) throw new Error('Người nhận không hợp lệ');
+      await Store.put('dms', { pair: pairOf(me.id, to), from: me.id, to, fromName: me.name, text: m.text || '', ...(m.media && m.media.length ? { media: m.media } : {}), fwd: true });
+    },
     visible: () => active && !!$('#chatPop') && !$('#chatPop').hidden,
     show() {   // app.js gọi khi đang ở tab "Mọi người"
       const log = $('#chatLog'), form = $('#chatForm'); if (!log || !form) return;
