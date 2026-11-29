@@ -642,8 +642,8 @@
     if (v === 'main') {
       body.innerHTML = `<div class="cm-u">${Avatar.html(P, 'sm')}<div><b>${esc(hideEmail(P.pageName || P.name))}</b><div class="cm-chips"><select id="cmKind" aria-label="Loại dự án"><option value="main" ${dr.kind !== 'sub' ? 'selected' : ''}>Dự án chính</option><option value="sub" ${dr.kind === 'sub' ? 'selected' : ''}>Dự án phụ</option></select></div></div></div>
         <div class="cm-namewrap"><input id="cmName" class="cm-name" maxlength="120" placeholder="Tên dự án" value="${esc(dr.name)}"><button type="button" class="cm-pm" data-cmpm aria-haspopup="true" aria-label="Chọn dự án"><i class="fa-solid fa-bars"></i></button>
-          <div class="cm-pmenu" id="cmPmenu" hidden><button type="button" class="cm-pnew" data-cmp="new"><i class="fa-solid fa-plus"></i> Dự án mới <small>(${dr.kind === 'sub' ? 'Dự án phụ' : 'Dự án chính'})</small></button>
-          ${D.projs.length ? '<hr>' : ''}${D.projs.map(x => `<button type="button" data-cmp="${esc(x.id)}" class="${x.id === cm.pid ? 'on' : ''}"><span data-no-i18n>${esc(x.name)}</span><small>${x.kind === 'sub' ? 'Phụ' : 'Chính'}</small></button>`).join('')}</div></div>
+          <div class="cm-pmenu" id="cmPmenu" hidden role="menu"><div class="cm-pcap">Dự án của bạn</div>
+          ${D.projs.length ? '' : '<p class="cm-pnone">Chưa có dự án nào.</p>'}${D.projs.map(x => `<button type="button" data-cmp="${esc(x.id)}" class="${x.id === cm.pid ? 'on' : ''}"><span data-no-i18n>${esc(x.name)}</span><small>${x.kind === 'sub' ? 'Phụ' : 'Chính'}</small></button>`).join('')}</div></div>
         <textarea id="cmDesc" class="cm-ta" maxlength="2000" placeholder="Bạn đang nghĩ gì? Mô tả ngắn về dự án…">${esc(dr.desc)}</textarea>
         ${dr.bg ? `<div class="cm-cover"><img src="${esc(dr.bg)}" alt="Ảnh bìa"><button type="button" data-cm="nocover" aria-label="Bỏ ảnh bìa">×</button></div>` : ''}
         <div class="cm-add"><span>Thêm vào bài viết của bạn</span><div class="cm-icons">${CBTN.map(([k, ic, l, c]) => `<button type="button" data-cm="${k}" title="${esc(l)}"><i class="fa-solid ${ic}" style="color:${c}"></i><em>${esc(l)}</em></button>`).join('')}</div></div>
