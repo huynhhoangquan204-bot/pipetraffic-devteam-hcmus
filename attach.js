@@ -542,7 +542,7 @@ html[data-theme=dark] .fw-q{background:#0b1220;color:#e2e8f0;border-color:#33415
 .at-th .at-ico{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:1.5rem}
 .at-th small{position:absolute;left:0;right:0;bottom:0;background:rgba(15,23,42,.65);color:#fff;font-size:.6rem;text-align:center;padding:1px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.at-rm{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:rgba(15,23,42,.75);color:#fff;font-size:.95rem;line-height:1;cursor:pointer}
-.at-menu,.emo-panel,#rxPop{position:fixed;z-index:90;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 34px rgba(15,23,42,.22)}
+.at-menu,.emo-panel,#rxPop{position:fixed;z-index:10050;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 34px rgba(15,23,42,.22)}
 .at-menu{display:flex;flex-direction:column;padding:6px;border-radius:14px;min-width:170px}
 .at-menu button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:9px;font:inherit;font-size:.9rem;color:#0f172a;cursor:pointer}
 .at-menu button:hover{background:#f0f9ff}
@@ -570,11 +570,11 @@ button.at-rm{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:
 .at-load[data-kind=video]:hover{filter:brightness(1.08)}
 .rx-btn.rx-undo:hover{color:#be123c}
 .rx-btn.rx-more{display:inline-flex;align-items:center;justify-content:center}
-#msgMenu{position:fixed;z-index:90;display:flex;flex-direction:column;min-width:160px;padding:6px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 34px rgba(15,23,42,.22)}
+#msgMenu{position:fixed;z-index:10050;display:flex;flex-direction:column;min-width:160px;padding:6px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 34px rgba(15,23,42,.22)}
 #msgMenu button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:9px;font:inherit;font-size:.9rem;color:#0f172a;cursor:pointer}
 #msgMenu button:hover{background:#f0f9ff}
 .ed-tag{display:block;margin-top:2px;font-size:.68rem;opacity:.7}
-.me-ov{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.55)}
+.me-ov{position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.55)}
 .me-card{width:100%;max-width:420px;padding:18px;border-radius:16px;background:#fff;color:#0f172a;box-shadow:0 24px 60px rgba(2,6,23,.4)}
 .me-card h4{margin:0 0 10px;font-size:1.02rem;font-weight:800}
 .me-card textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;resize:vertical;min-height:90px;background:#fff;color:#0f172a;outline:0}
