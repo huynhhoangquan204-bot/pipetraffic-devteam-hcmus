@@ -63,13 +63,7 @@ html[data-theme=dark] .vs-ctl button{background:#1e293b;color:#7dd3fc;border-col
     const s = state(); box.dataset.vs = ''; box.dataset.hidden = s.hidden ? '1' : '0'; box.dataset.big = s.big ? '1' : '0'; labels(box);
   }
   const scan = root => (root.querySelectorAll ? root : document).querySelectorAll('.yt-vs').forEach(enhance);
-  document.addEventListener('click', e => {
-    const b = e.target.closest('[data-vs-act]'); if (!b) return;
-    const box = b.closest('[data-vs]'); if (!box) return;
-    if (b.dataset.vsAct === 'size') box.dataset.big = box.dataset.big === '1' ? '0' : '1';
-    else box.dataset.hidden = box.dataset.hidden === '1' ? '0' : '1';
-    labels(box); save(box);
-  });
+  // Việc bấm Mở rộng / Tắt kịch bản do script.js xử lý (một nơi duy nhất; trước đây hai file cùng bắt click nên vừa mở lại tắt ngay)
 
   function start() {
     hoverMenu(); scan(document);
