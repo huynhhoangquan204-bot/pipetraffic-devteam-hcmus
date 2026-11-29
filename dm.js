@@ -18,10 +18,17 @@
   let peer = null, q = '', built = null, at = null, active = false;
   let people = { t: 0, friends: [], profs: {} };
 
-  const all = () => [...out, ...inn].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  /* Chặn / xoá đoạn chat: lưu trên trình duyệt này (khoá pt_dmblock_<uid>, pt_dmclr_<uid>_<người kia>) */
+  const blkKey = () => 'pt_dmblock_' + forUid;
+  const blocked = () => { try { return JSON.parse(ls.get(blkKey())) || {}; } catch (e) { return {}; } };
+  const isBlocked = id => !!blocked()[id];
+  const setBlocked = (id, on) => { const b = blocked(); if (on) b[id] = Date.now(); else delete b[id]; ls.set(blkKey(), JSON.stringify(b)); ping(); };
+  const clrKey = p => 'pt_dmclr_' + forUid + '_' + p;
+  const clearedAt = p => +ls.get(clrKey(p)) || 0;
+  const all = () => { const b = blocked(); return [...out, ...inn].filter(x => !(b[x.from] && x.from !== forUid) && (x.ts || 0) > clearedAt(x.from === forUid ? x.to : x.from)).sort((a, b2) => (a.ts || 0) - (b2.ts || 0)); };
   const seenKey = p => 'pt_dmseen_' + forUid + '_' + p;
   const seenOf = p => +ls.get(seenKey(p)) || 0;
-  const unreadBy = () => { const r = {}; inn.forEach(m => { if (m.ts > seenOf(m.from)) r[m.from] = (r[m.from] || 0) + 1; }); return r; };
+  const unreadBy = () => { const r = {}, b = blocked(); inn.forEach(m => { if (!b[m.from] && m.ts > seenOf(m.from) && m.ts > clearedAt(m.from)) r[m.from] = (r[m.from] || 0) + 1; }); return r; };
   const unread = () => Object.values(unreadBy()).reduce((a, b) => a + b, 0);
   const ping = () => window.dispatchEvent(new Event('pt-badge'));
   const mark = p => { ls.set(seenKey(p), Date.now()); ping(); };
@@ -37,7 +44,7 @@
     offs.push(Store.listen('dms', { where: ['from', '==', id] }, ms => { out = ms; first.o = false; refresh(); }, () => {}));
     offs.push(Store.listen('dms', { where: ['to', '==', id] }, ms => {
       if (!first.i) {
-        const known = new Set(inn.map(x => x.id)), fresh = ms.filter(x => !known.has(x.id) && !x.recalled);
+        const known = new Set(inn.map(x => x.id)), fresh = ms.filter(x => !known.has(x.id) && !x.recalled && !isBlocked(x.from));
         if (fresh.length) {
           const x = fresh[fresh.length - 1], watching = DM.visible() && peer === x.from && !document.hidden;
           if (!watching) {
@@ -62,10 +69,32 @@
       if (t) { const b = document.querySelector('[data-ct="' + t.dataset.dmTab + '"]'); if (b) b.click(); return; }
       const p = e.target.closest('[data-dm-peer]');
       if (p) { peer = p.dataset.dmPeer; built = null; mark(peer); draw(); return; }
-      if (e.target.closest('[data-dm-back]')) { peer = null; built = null; draw(); }
+      if (e.target.closest('[data-dm-back]')) { closeMenu(); peer = null; built = null; draw(); return; }
+      if (e.target.closest('[data-dm-more]')) { toggleMenu(); return; }
+      const ac = e.target.closest('[data-dm-act]');
+      if (ac) { const k = ac.dataset.dmAct; closeMenu(); act(k); return; }
+      if (e.target.closest('[data-dm-unblock]')) { act('unblock'); return; }
+      if (!e.target.closest('.dm-menu')) closeMenu();
     });
     box.addEventListener('input', e => { if (e.target.id === 'dmq') { q = e.target.value; drawList(); } });
     return box;
+  }
+  const closeMenu = () => { const m = $('#dmBox .dm-menu'); if (m) m.remove(); };
+  function toggleMenu() {
+    const top = $('#dmBox .dm-top'); if (!top || !peer) return;
+    if ($('#dmBox .dm-menu')) return closeMenu();
+    const m = document.createElement('div'); m.className = 'dm-menu'; m.setAttribute('role', 'menu');
+    m.innerHTML = `<button type="button" role="menuitem" data-dm-act="clear"><i class="fa-regular fa-trash-can"></i> Xoá đoạn chat</button>
+      <button type="button" role="menuitem" data-dm-act="${isBlocked(peer) ? 'unblock' : 'block'}"><i class="fa-solid ${isBlocked(peer) ? 'fa-user-check' : 'fa-ban'}"></i> ${isBlocked(peer) ? 'Gỡ chặn' : 'Chặn người này'}</button>`;
+    top.appendChild(m);
+  }
+  function act(k) {
+    if (!peer) return;
+    const nm = nameOf(peer);
+    if (k === 'clear') { if (!confirm('Xoá toàn bộ đoạn chat với ' + nm + '? (chỉ xoá phía bạn, trên trình duyệt này)')) return; ls.set(clrKey(peer), Date.now()); say('Đã xoá đoạn chat'); }
+    else if (k === 'block') { if (!confirm('Chặn ' + nm + '? Bạn sẽ không nhận tin nhắn từ người này nữa.')) return; setBlocked(peer, true); say('Đã chặn ' + nm); }
+    else if (k === 'unblock') { setBlocked(peer, false); say('Đã gỡ chặn ' + nm); }
+    ping(); built = null; draw();
   }
   function header() {
     const hav = $('#chatHav'), nm = $('#chatName'), sb = $('#chatSub'); if (!hav || !nm || !sb) return;
@@ -90,13 +119,14 @@
       const l = by[id].at(-1), t = l.recalled ? 'Tin nhắn đã thu hồi' : (l.text || '');
       return row(id, nameOf(id, (by[id].find(x => x.from === id) || {}).fromName), (l.from === m.id ? 'Bạn: ' : '') + t.slice(0, 60), Avatar.html(userOf(id), 'sm'), `<small class="dm-t">${esc(fmtT(l.ts))}</small>${un[id] ? '<i class="dm-dot"></i>' : ''}`);
     });
-    const fr = people.friends.filter(id => !by[id] && match(id)).map(id => row(id, nameOf(id), 'Bạn bè', Avatar.html(userOf(id), 'sm')));
+    const fr = people.friends.filter(id => !by[id] && !isBlocked(id) && match(id)).map(id => row(id, nameOf(id), 'Bạn bè', Avatar.html(userOf(id), 'sm')));
     const shown = new Set([...convIds, ...people.friends, m.id]);
     const found = s ? Object.keys(people.profs).filter(id => !shown.has(id) && nameOf(id).toLowerCase().includes(s)).slice(0, 20).map(id => row(id, nameOf(id), 'Người dùng', Avatar.html(userOf(id), 'sm'))) : [];
+    const bl = Object.keys(blocked()).filter(id => match(id)).map(id => row(id, nameOf(id), 'Đã chặn', Avatar.html(userOf(id), 'sm'), '<i class="fa-solid fa-ban dm-pin" aria-hidden="true"></i>'));
     const sec = (t, a) => a.length ? `<div class="dm-sec">${t}</div>${a.join('')}` : '';
     list.innerHTML = row('', 'Trợ lý ảo Pipe Traffic', 'Luôn sẵn sàng trả lời', Avatar.ai('sm'), '<i class="fa-solid fa-thumbtack dm-pin" aria-hidden="true"></i>', 'data-dm-tab="ai"')
       + row('', 'Admin Pipe Traffic', 'Nhắn cho quản trị viên', Avatar.admin('sm'), '<i class="fa-solid fa-thumbtack dm-pin" aria-hidden="true"></i>', 'data-dm-tab="admin"')
-      + sec('Đoạn chat', convs) + sec('Bạn bè', fr) + sec('Kết quả tìm kiếm', found)
+      + sec('Đoạn chat', convs.filter(Boolean)) + sec('Bạn bè', fr) + sec('Đã chặn', bl) + sec('Kết quả tìm kiếm', found)
       + (s && !convs.length && !fr.length && !found.length ? '<p class="dm-empty">Không tìm thấy người dùng nào.</p>' : '')
       + (!s && !convs.length && !fr.length ? '<p class="dm-empty">Chưa có đoạn chat nào. Gõ tên vào ô tìm kiếm để nhắn cho bất kỳ ai, hoặc vào trang của họ và bấm “Nhắn tin”.</p>' : '');
   }
@@ -105,8 +135,9 @@
     const m = cur(), box = $('#dmBox'); if (!box || !peer) return;
     if (built !== peer) {
       built = peer;
-      box.innerHTML = `<div class="dm-top"><button type="button" class="dm-bk" data-dm-back aria-label="Quay lại">&larr;</button>${Avatar.html(userOf(peer), 'sm')}<a class="dm-nm" href="#/u/${esc(peer)}" data-chat-close>${esc(nameOf(peer))}</a></div>
+      box.innerHTML = `<div class="dm-top"><button type="button" class="dm-bk" data-dm-back aria-label="Quay lại">&larr;</button><a class="dm-avl" href="#/u/${esc(peer)}" data-chat-close aria-label="Trang cá nhân">${Avatar.html(userOf(peer), 'sm')}</a><a class="dm-nm" href="#/u/${esc(peer)}" data-chat-close>${esc(nameOf(peer))}</a><button type="button" class="dm-more" data-dm-more aria-label="Tuỳ chọn" aria-haspopup="true" title="Tuỳ chọn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button></div>
         <div class="ms-log dm-log" id="dmLog"></div>
+        <div class="dm-blk" id="dmBlk" hidden><span>Bạn đã chặn người này.</span><button type="button" data-dm-unblock>Gỡ chặn</button></div>
         <form class="dm-form" id="dmForm"><textarea name="t" rows="1" placeholder="Nhắn tin…"></textarea><button class="btn">Gửi</button></form>`;
       const f = $('#dmForm');
       at = Attach.composer({ form: f, text: f.elements.t, zone: box, label: 'Đính kèm' });
@@ -125,9 +156,10 @@
       };
     }
     const log = $('#dmLog'); if (!log) return;
+    const bl = isBlocked(peer), fm = $('#dmForm'), bn = $('#dmBlk'); if (fm) fm.style.display = bl ? 'none' : ''; if (bn) bn.hidden = !bl;
     const pr = pairOf(m.id, peer), list = all().filter(x => x.pair === pr || (x.from === peer && x.to === m.id) || (x.from === m.id && x.to === peer));
     const stick = !log.children.length || log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-    log.innerHTML = Chat.render(list.map(x => ({ id: x.id, who: x.from === m.id ? 'me' : 'them', mine: x.from === m.id, ts: x.ts, text: x.text, media: x.media, recalled: x.recalled, lk: x.lk, fwd: x.fwd, noact: true, av: Avatar.html(userOf(peer), 'sm') })))
+    log.innerHTML = Chat.render(list.map(x => ({ id: x.id, who: x.from === m.id ? 'me' : 'them', mine: x.from === m.id, ts: x.ts, text: x.text, media: x.media, recalled: x.recalled, lk: x.lk, fwd: x.fwd, noact: true, av: `<a class="dm-avl" href="#/u/${esc(x.from === m.id ? m.id : peer)}" data-chat-close aria-label="Trang cá nhân">${Avatar.html(x.from === m.id ? userOf(m.id, m.name) : userOf(peer), 'sm')}</a>` })))
       || '<div class="pp-empty">Chưa có tin nhắn. Hãy gửi lời chào!</div>';
     if (stick) log.scrollTop = log.scrollHeight;
     Chat.paint(log);
@@ -197,6 +229,22 @@
 .dm-form{flex:none;padding:10px 12px;border-top:1px solid #e2e8f0}
 .dm-form textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:12px;resize:none;background:#fff;color:inherit}
 .dm-hico{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.25);font-size:1.3rem}
+#dmBox .dm-top{position:relative}
+.dm-avl{flex:none;display:inline-flex;text-decoration:none;border-radius:50%}.dm-avl:hover{opacity:.85}
+.dm-more{flex:none;margin-left:auto;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:#f1f5f9;color:#475569;cursor:pointer;padding:0;transition:background .15s}
+.dm-more:hover{background:#e2e8f0}
+.dm-menu{position:absolute;right:10px;top:calc(100% - 2px);z-index:20;min-width:210px;padding:6px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 14px 34px rgba(15,23,42,.2);animation:dmMenu .14s ease-out}
+@keyframes dmMenu{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.dm-menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:10px;padding:10px 12px;font:inherit;font-size:.9rem;font-weight:600;color:#1e293b;text-align:left;cursor:pointer}
+.dm-menu button:hover{background:#f1f5f9}.dm-menu button i{width:16px;text-align:center;color:#0284c7}
+.dm-menu button[data-dm-act=clear] i,.dm-menu button[data-dm-act=block] i{color:#e11d48}
+.dm-blk{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid #e2e8f0;background:#fff1f2;color:#9f1239;font-size:.88rem}
+.dm-blk[hidden]{display:none}
+.dm-blk button{border:0;border-radius:99px;background:#be123c;color:#fff;font:inherit;font-size:.82rem;font-weight:700;padding:7px 14px;cursor:pointer}
+html[data-theme=dark] .dm-more{background:#16233b;color:#cbd5e1}html[data-theme=dark] .dm-more:hover{background:#1e293b}
+html[data-theme=dark] .dm-menu{background:#0f172a;border-color:#26364f;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+html[data-theme=dark] .dm-menu button{color:#e2e8f0}html[data-theme=dark] .dm-menu button:hover{background:#1e293b}
+html[data-theme=dark] .dm-blk{background:#3b1220;border-color:#26364f;color:#fecdd3}
 html[data-theme=dark] #dmBox{background:#0f1a2e;color:#e2e8f0}
 html[data-theme=dark] .dm-search input,html[data-theme=dark] .dm-form textarea{background:#111c31;border-color:#26364f;color:#e2e8f0}
 html[data-theme=dark] .dm-row:hover,html[data-theme=dark] .dm-bk{background:#16233b}
