@@ -3721,3 +3721,32 @@ html[data-theme=dark] .yc-more{color:#a7b4c7}html[data-theme=dark] .yc-more:hove
 html[data-theme=dark] .yc-w:hover{background:#111c31;border-color:#26364f;box-shadow:0 16px 36px rgba(0,0,0,.5)}
 @media(max-width:640px){.yt-grid{grid-template-columns:1fr;gap:16px}.yc-w:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.yc-w,.yc-more,.pt-tabs .pt-tab-more,.pt-more-menu{transition:none;animation:none}.yc-w:hover{transform:none}}
+
+/* ===== v28: Hướng dẫn sử dụng (các bước) và Bài toán & giải pháp (các mục) ===== */
+.dyn-rows{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.dyn-row{padding:12px;border:1px solid #e2e8f0;border-radius:14px;background:#f8fafc;display:flex;flex-direction:column;gap:8px}
+.dyn-h{display:flex;align-items:center;justify-content:space-between}
+.dyn-h span{display:flex;gap:6px}
+.dyn-h button{width:30px;height:30px;border:0;border-radius:8px;background:#e2e8f0;color:#334155;cursor:pointer;font-size:.85rem}
+.dyn-h button:disabled{opacity:.4;cursor:default}.dyn-h button[data-dm=rm]{color:#be123c}
+.dyn-row input[type=text],.dyn-row textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a;outline:0}
+.dyn-row input:focus,.dyn-row textarea:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.2)}
+.dyn-row textarea{min-height:76px;resize:vertical}
+.dyn-img{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dyn-pick{display:inline-block;padding:8px 14px;border-radius:99px;border:1px dashed #38bdf8;color:#0369a1;font-weight:700;font-size:.85rem;cursor:pointer}
+.dyn-add{margin-top:12px;width:100%;padding:11px;border:1px dashed #38bdf8;border-radius:14px;background:transparent;color:#0369a1;font:inherit;font-weight:700;cursor:pointer;transition:background .15s}
+.dyn-add:hover:not(:disabled){background:#f0f9ff}.dyn-add:disabled{opacity:.5;cursor:default}
+html[data-theme=dark] .dyn-row{background:#0f1a2e;border-color:#26364f}
+html[data-theme=dark] .dyn-row input[type=text],html[data-theme=dark] .dyn-row textarea{background:#111c31;border-color:#334155;color:#e2e8f0}
+html[data-theme=dark] .dyn-h button{background:#1e293b;color:#cbd5e1}
+html[data-theme=dark] .dyn-add:hover:not(:disabled){background:#0c2a40}
+.ug-steps{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:14px}
+.ug-steps li{display:flex;gap:14px;align-items:flex-start}
+.ug-n{flex:none;width:34px;height:34px;border-radius:50%;background:#0284c7;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.ug-b{min-width:0;flex:1}.ug-b b{display:block;font-size:1.02rem;margin-bottom:2px}.ug-b p{margin:4px 0}
+.pb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin:14px 0}
+.pb-card{border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#fff;padding:0 0 12px;transition:transform .2s,box-shadow .2s}
+.pb-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(15,23,42,.1)}
+.pb-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.pb-card h3{margin:12px 14px 4px;font-size:1.02rem}.pb-card p{margin:4px 14px;font-size:.92rem;line-height:1.5}
+html[data-theme=dark] .pb-card{background:#111c31;border-color:#26364f}
