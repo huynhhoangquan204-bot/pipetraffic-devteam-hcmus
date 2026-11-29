@@ -102,22 +102,27 @@
   let ed = { grp: '', sec: 'journey', id: '', photo: '', cover: '', pid: '' };
   const resetState = () => { mg = { pid: '', uid: '', bg: '', files: [], links: '' }; ed = { grp: '', sec: 'journey', id: '', photo: '', cover: '', pid: '' }; };
 
+  async function adminProf() {   // trang công khai của admin: lấy từ site/admin_profile (chỉ xem)
+    const d = (await Store.get('site', 'admin_profile').catch(() => null)) || {};
+    return { id: 'admin', name: d.name || 'Admin', avatar: Avatar.ok(d.avatar) ? d.avatar : '', cover: '', bio: 'Quản trị viên Pipe Traffic', accent: 'sky', pageName: '' };
+  }
   async function load(p) {
     const m = cur(), own = !!m && m.id === p.id, L = (c, w) => Store.list(c, { where: w }).catch(() => []);
-    const [projs, fers, fing, f1, f2, rel, profs, ups, uc, st] = await Promise.all([
-      L('projects', ['ownerUid', '==', p.id]), L('follows', ['to', '==', p.id]), L('follows', ['from', '==', p.id]),
+    const rawOwn = own && Store.listRaw ? Store.listRaw('projects', { where: ['ownerUid', '==', p.id] }).catch(() => []) : Promise.resolve([]);
+    const [projs, fers, fing, f1, f2, rel, profs, ups, uc, st, raw] = await Promise.all([
+      p.id === 'admin' ? Store.list('projects').then(a => a.filter(x => !x.ownerUid)).catch(() => []) : L('projects', ['ownerUid', '==', p.id]), L('follows', ['to', '==', p.id]), L('follows', ['from', '==', p.id]),
       L('friends', ['from', '==', p.id]), L('friends', ['to', '==', p.id]), relation(m, p.id), profiles().catch(() => ({})),
       own ? L('updates', ['ownerUid', '==', p.id]) : Promise.resolve([]), L('ucontent', ['ownerUid', '==', p.id]),
-      ctx && ctx.stats ? ctx.stats().catch(() => null) : Promise.resolve(null)
+      ctx && ctx.stats ? ctx.stats().catch(() => null) : Promise.resolve(null), rawOwn
     ]);
-    return { projs, fers, fing, friends: [...f1, ...f2].filter(x => x.status === 'accepted'), reqIn: f2.filter(x => x.status === 'pending'), rel, profs, ups, uc, st };
+    return { struck: raw.filter(x => x.strike), projs, fers, fing, friends: [...f1, ...f2].filter(x => x.status === 'accepted'), reqIn: f2.filter(x => x.status === 'pending'), rel, profs, ups, uc, st };
   }
 
   async function page(id, c) {
     ctx = c; const m = cur(), tk = ++token;
     if (!id) { if (m) location.replace('#/u/' + m.id); else location.hash = '#/login'; return; }
     ctx.wrap('<div class="loading">Đang tải trang…</div>');
-    let p = await Store.get('profiles', id).catch(() => null);
+    let p = id === 'admin' ? await adminProf() : await Store.get('profiles', id).catch(() => null);
     if (!p && m && m.id === id) p = await ensureProfile(m);
     if (tk !== token) return;
     if (!p) { ctx.wrap('<p>Không tìm thấy trang này. <a class="plink" href="#/">Về trang Pipe Traffic</a></p>'); return; }
@@ -142,8 +147,8 @@
       fields: [['title', 'Tiêu đề', 'text'], ['body', 'Nội dung (mỗi dòng một đoạn, có thể **in đậm**)', 'lines']] },
     rules: { name: 'Nguyên tắc', opt: ['text'], label: x => x.title,
       fields: [['title', 'Nguyên tắc', 'text'], ['text', 'Giải thích', 'area']] },
-    problems: { name: 'Bài toán & giải pháp', single: true, opt: ['solution'],
-      fields: [['title', 'Tiêu đề', 'text'], ['problem', 'Bài toán (mỗi dòng một đoạn)', 'lines'], ['solution', 'Giải pháp (mỗi dòng một đoạn)', 'lines']] },
+    problems: { name: 'Bài toán & giải pháp', single: true, opt: ['solution', 'problemImgs', 'solutionImgs'],
+      fields: [['title', 'Tiêu đề', 'text'], ['problem', 'Bài toán (mỗi dòng một đoạn)', 'lines'], ['problemImgs', 'Ảnh minh hoạ cho Bài toán (tối đa 3)', 'imgs'], ['solution', 'Giải pháp (mỗi dòng một đoạn)', 'lines'], ['solutionImgs', 'Ảnh minh hoạ cho Giải pháp (tối đa 3)', 'imgs']] },
     video: { name: 'Video', single: true, opt: ['tag', 'videoUrl', 'cover', 'playTitle', 'playSub', 'scenes', 'scenesTitle'],
       fields: [['tag', 'Dòng nhỏ phía trên tiêu đề', 'text'], ['title', 'Tiêu đề', 'text'],
         ['videoUrl', 'Link video (YouTube, Vimeo, Google Drive hoặc .mp4). Để trống thì chỉ hiện ảnh bìa', 'text', 'https://www.youtube.com/watch?v=...'],
@@ -155,6 +160,29 @@
         ['rows', 'Các dòng liên hệ: mỗi dòng dạng  Nhãn | Giá trị  (vd: Email | ban@gmail.com, Facebook | https://facebook.com/...). Email, số điện thoại và link tự thành liên kết bấm được', 'lines'],
         ['note', 'Ghi chú cuối', 'area']] }
   };
+  const isLocked = () => !!P && +P.lockUntil > Date.now();
+  const lockMsg = () => 'Tài khoản của bạn bị khóa đăng bài đến ' + new Date(P.lockUntil).toLocaleString('vi-VN') + ' (do bị đánh gậy từ 3 lần).';
+  function askText(title, desc, ph, ok) {   // hộp nhập văn bản bắt buộc (dùng cho khiếu nại)
+    return new Promise(res => {
+      const o = document.createElement('div'); o.className = 'adm-modal';
+      o.innerHTML = `<form class="adm-dlg"><h3>${esc(title)}</h3><p class="muted">${esc(desc)}</p><textarea name="r" rows="4" required minlength="5" maxlength="500" placeholder="${esc(ph)}"></textarea><div class="adm-dlg-act"><button type="button" class="btn ghost" data-x>Huỷ</button><button class="btn">${esc(ok)}</button></div></form>`;
+      document.body.appendChild(o); const t = o.querySelector('textarea'); t.focus();
+      const done = v => { o.remove(); res(v); };
+      o.querySelector('[data-x]').onclick = () => done(null);
+      o.onclick = ev => { if (ev.target === o) done(null); };
+      o.querySelector('form').onsubmit = ev => { ev.preventDefault(); const v = t.value.trim(); if (v.length < 5) { say('Hãy nhập lý do (ít nhất 5 ký tự)'); return; } done(v); };
+    });
+  }
+  async function appeal(id) {   // chủ bài viết khiếu nại việc bị đánh gậy
+    const m = cur(); if (!m) return false;
+    const list = await Store.listRaw('projects', { where: ['ownerUid', '==', m.id] }).catch(() => []), x = list.find(y => y.id === id);
+    if (!x || !x.strike) return false;
+    if (x.appeal) { say('Bạn đã gửi khiếu nại, vui lòng chờ quản trị viên xem xét.'); return false; }
+    const r = await askText('Khiếu nại bài đăng bị đánh gậy', 'Bài: “' + x.name + '”. Lý do từ admin: ' + (x.strike.reason || '') + '. Hãy giải thích vì sao bạn cho rằng quyết định này chưa đúng.', 'Lý do khiếu nại…', 'Gửi khiếu nại');
+    if (!r) return false;
+    try { await Store.put('projects', { ...x, appeal: { reason: r.slice(0, 500), ts: Date.now() } }); } catch (e) { say('Chưa gửi được: ' + (e.message || e.code)); return false; }
+    say('Đã gửi khiếu nại. Quản trị viên sẽ xem xét.'); return true;
+  }
   const secList = k => Content.sort((D.uc || []).filter(x => x.sec === k && x.projectId === ed.pid));
   const secDoc = k => (D.uc || []).find(x => x.id === ed.pid + '_' + k) || null;
 
@@ -164,6 +192,7 @@
     if (t === 'lines') return `<label>${l}</label><textarea name="${k}" rows="5" ${req}>${esc((v || []).join('\n'))}</textarea>`;
     if (t === 'color') return `<label>${l}</label><select name="${k}">${Content.colors.map(c => `<option value="${c}" ${(v || 'sky') === c ? 'selected' : ''}>${COLOR_VN[c] || c}</option>`).join('')}</select>`;
     if (t === 'stars') return `<label>${l}</label><select name="${k}">${[5, 4, 3, 2, 1].map(n => `<option ${(+v || 5) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+    if (t === 'imgs') return `<label>${l}</label><input type="file" accept="image/*" multiple data-imgs="${k}"><div class="pthumbs" data-imgprev="${k}"></div>`;
     if (t === 'photo' || t === 'cover') return `<label>${l}</label><input type="file" id="${t}File" accept="image/*"><div class="pthumbs" id="${t}Prev"></div>
       <input name="${k}" placeholder="hoặc dán link ảnh https://..." value="${esc(v && !String(v).startsWith('data:') ? v : '')}">`;
     return `<label>${l}</label><input name="${k}" value="${esc(v)}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${req}>`;
@@ -174,14 +203,15 @@
     const p = P, d = D, m = cur(), own = !!m && m.id === p.id, acc = ACC[p.accent] || ACC.sky, tab = view.tab;
     const people = ids => ids.map(id => {
       const u = d.profs[id] || { id, name: 'Người dùng' };
-      return `<a class="so-row" href="#/u/${esc(id)}">${Avatar.html(u, 'sm')}<span><b>${esc(hideEmail(u.pageName || u.name))}</b><small>${esc(hideEmail(u.bio || ''))}</small></span></a>`;
+      return `<a class="so-row" href="#/u/${esc(id)}">${Avatar.html(u, 'sm')}<span><b data-no-i18n>${esc(hideEmail(u.pageName || u.name))}</b><small>${esc(hideEmail(u.bio || ''))}</small></span></a>`;
     }).join('') || '<p class="muted">Chưa có ai.</p>';
     const byId = Object.fromEntries(d.projs.map(x => [x.id, x]));
     const section = (t, list) => `<h3 class="so-h">${t} <small>(${list.length})</small></h3>` + (list.length ? `<div class="yt-grid">${list.map(x => ctx.card(x, d.st, byId)).join('')}</div>` : '<p class="muted">Chưa có.</p>');
     const hint = lbl => own ? ` Mở ☰ → “Sửa nội dung” để thêm ${lbl}.` : '';
 
     let acts = '';
-    if (own) acts = `<button type="button" class="btn" data-so="edit">${view.edit ? 'Đóng chỉnh sửa' : '✏️ Chỉnh sửa trang'}</button><a class="btn ghost" href="#/profile">⚙️ Tài khoản</a>`;
+    if (own) acts = `<button type="button" class="btn" data-so="edit">${view.edit ? 'Đóng chỉnh sửa' : '<i class="fa-solid fa-sliders"></i> Chỉnh sửa trang'}</button><a class="btn ghost" href="#/profile"><i class="fa-solid fa-gear"></i> Tài khoản</a>`;
+    else if (p.id === 'admin') acts = '<button type="button" class="btn" data-so="adminchat"><i class="fa-solid fa-comment-dots"></i> Nhắn tin</button>';
     else if (!m) acts = '<a class="btn" href="#/login">Đăng nhập để theo dõi / kết bạn</a>';
     else {
       const r = d.rel || {};
@@ -191,13 +221,15 @@
         + '<button type="button" class="btn ghost" data-so="dm">💬 Nhắn tin</button>';
     }
 
+    const banners = own ? (isLocked() ? `<div class="so-strike"><div><b>Tài khoản bị khóa đăng bài đến ${esc(new Date(p.lockUntil).toLocaleString('vi-VN'))}</b><br><small>Lý do: bị đánh gậy từ 3 lần.</small></div></div>` : '')
+      + (d.struck || []).map(x => `<div class="so-strike"><div><b>Bài đăng “${esc(x.name)}” đã bị đánh gậy và không còn hiển thị công khai.</b><br>Lý do: ${esc((x.strike || {}).reason || '')}${x.appeal ? `<br><small>Bạn đã khiếu nại: ${esc(x.appeal.reason)}</small>` : ''}</div>${x.appeal ? '<span class="so-appealed">Đã khiếu nại</span>' : `<button type="button" class="btn sm" data-so="appeal" data-id="${esc(x.id)}">Khiếu nại</button>`}</div>`).join('') : '';
     const edit = own && view.edit ? `<div class="card so-edit"><h2>Chỉnh sửa trang của bạn</h2><form id="soForm" autocomplete="off">
       <label>Tên hiển thị</label><input name="name" required maxlength="40" value="${esc(p.name)}">
       <label>Tên trang (chữ lớn đầu trang; để trống thì dùng tên hiển thị)</label><input name="pageName" maxlength="60" value="${esc(p.pageName || '')}" placeholder="VD: Xưởng ống từ của An">
       <label>Giới thiệu</label><textarea name="bio" rows="3" maxlength="300" placeholder="Vài dòng về bạn và các dự án của bạn">${esc(p.bio || '')}</textarea>
       <label>Màu chủ đạo của trang</label><div class="so-acc">${Object.keys(ACC).map(k => `<label class="so-sw" title="${ACC_VN[k]}"><input type="radio" name="accent" value="${k}" ${(p.accent || 'sky') === k ? 'checked' : ''}><i style="background:${ACC[k]}"></i></label>`).join('')}</div>
-      <div class="so-btns"><button type="button" class="btn ghost sm" data-so="cover">🖼 Đổi ảnh bìa</button>${okImg(p.cover) ? '<button type="button" class="btn ghost sm" data-so="nocover">Xoá ảnh bìa</button>' : ''}
-      <button type="button" class="btn ghost sm" data-so="avatar">📷 Đổi logo</button>${Avatar.ok(p.avatar) ? '<button type="button" class="btn ghost sm" data-so="noavatar">Xoá logo</button>' : ''}</div>
+      <div class="so-btns"><button type="button" class="btn ghost sm" data-so="cover"><i class="fa-solid fa-plus"></i> Đổi ảnh bìa</button>${okImg(p.cover) ? '<button type="button" class="btn ghost sm" data-so="nocover">Xoá ảnh bìa</button>' : ''}
+      <button type="button" class="btn ghost sm" data-so="avatar"><i class="fa-solid fa-plus"></i> Đổi logo</button>${Avatar.ok(p.avatar) ? '<button type="button" class="btn ghost sm" data-so="noavatar">Xoá logo</button>' : ''}</div>
       <button class="btn">Lưu trang</button></form></div>` : '';
 
     let body = '';
@@ -243,14 +275,14 @@
     else if (tab === 'edit' && own) body = '<div id="soEd"></div>';
 
     ctx.wrap(`<div class="so" style="--so:${acc}">
-      <div class="so-cover" ${okImg(p.cover) ? `style="background-image:url(${p.cover})"` : ''}>${own ? '<button type="button" class="so-cam" data-so="cover">📷 Đổi ảnh bìa</button>' : ''}</div>
-      <div class="so-head"><div class="so-av">${Avatar.html(p, 'xl')}${own ? '<button type="button" class="so-avcam" data-so="avatar" aria-label="Đổi logo">📷</button>' : ''}</div>
-        <div class="so-info"><h1>${esc(hideEmail(p.pageName || p.name))}</h1>
-          ${p.pageName ? `<p class="so-by">${esc(hideEmail(p.name))}</p>` : ''}
-          <p class="so-stats"><button type="button" class="so-stat" data-so="tab" data-tab="followers"><b>${d.fers.length}</b> người theo dõi</button> · <button type="button" class="so-stat" data-so="tab" data-tab="followers"><b>${d.fing.length}</b> đang theo dõi</button> · <button type="button" class="so-stat" data-so="tab" data-tab="friends"><b>${d.friends.length}</b> bạn bè</button></p>
+      <div class="so-cover" ${okImg(p.cover) ? `style="background-image:url(${p.cover})"` : ''}></div>
+      <div class="so-head"><div class="so-av">${Avatar.html(p, 'xl')}</div>
+        <div class="so-info"><h1 data-no-i18n>${esc(hideEmail(p.pageName || p.name))}</h1>
+          ${p.pageName ? `<p class="so-by" data-no-i18n>${esc(hideEmail(p.name))}</p>` : ''}
+          <p class="so-stats"${p.id === 'admin' ? ' hidden' : ''}><button type="button" class="so-stat" data-so="tab" data-tab="followers"><b>${d.fers.length}</b> người theo dõi</button> · <button type="button" class="so-stat" data-so="tab" data-tab="followers"><b>${d.fing.length}</b> đang theo dõi</button> · <button type="button" class="so-stat" data-so="tab" data-tab="friends"><b>${d.friends.length}</b> bạn bè</button></p>
         </div><div class="so-acts">${acts}</div></div>
-      ${edit}
-      <div class="so-body">${body}</div></div>`);
+      ${banners}${edit}
+      <div class="so-body" data-autotr>${body}</div></div>`);
     wire(); setMenu();
     if (tab === 'manage' && own) manage();
     if (pendingEdit && own) { const x = pendingEdit; pendingEdit = ''; openComposer(x); }
@@ -262,11 +294,13 @@
       const b = e.target.closest('[data-so]'); if (!b) return;
       const k = b.dataset.so, m = cur();
       try {
+        if (k === 'adminchat') { if (typeof openChat === 'function') openChat('admin'); return; }
         if (k === 'tab') { view.tab = b.dataset.tab; paint(); return; }
         if (k === 'edit') { view.edit = !view.edit; paint(); return; }
         if (!m) { location.hash = '#/login'; return; }
         const r = D.rel || {};
         if (k === 'dm') { if (window.DM) DM.openWith(P.id); return; }
+        if (k === 'appeal') { if (await appeal(b.dataset.id)) await reload(); return; }
         if (k === 'follow') {
           if (r.following) await Store.del('follows', m.id + '_' + P.id);
           else await Store.put('follows', { id: m.id + '_' + P.id, from: m.id, to: P.id });
@@ -307,7 +341,7 @@
   const MENU = [['home', 'fa-house', 'Trang cá nhân'], ['main', 'fa-folder-open', 'Dự án chính'], ['sub', 'fa-folder-tree', 'Dự án phụ'], ['journey', 'fa-timeline', 'Hành trình (Journey)'],
     ['team', 'fa-users', 'Thành viên'], ['reviews', 'fa-star', 'Đánh giá'], ['faq', 'fa-circle-question', 'FAQ'], ['video', 'fa-circle-play', 'Video'], ['contact', 'fa-address-book', 'Liên hệ'],
     ['msg', 'fa-comment-dots', 'Tin nhắn'], ['followers', 'fa-user-group', 'Người theo dõi'], ['friends', 'fa-user-check', 'Bạn bè']];
-  const MENU_OWN = [['manage', 'fa-screwdriver-wrench', 'Quản lý dự án'], ['edit', 'fa-pen-to-square', 'Sửa nội dung']];
+  const MENU_OWN = [['manage', 'fa-screwdriver-wrench', 'Quản lý dự án'], ['edit', 'fa-sliders', 'Sửa nội dung']];
   let mainMenu = null;
   function setMenu() {   // thay nội dung menu ☰ của Pipe Traffic bằng menu của chủ trang
     const el = $('#mobile-menu'); if (!el || !P) return;
@@ -332,6 +366,7 @@
   /* ---------- Quản lý dự án của chính mình (giống admin, không có sao lưu / người dùng / bot) ---------- */
   function manage() {
     const box = $('#soMg'); if (!box) return;
+    if (isLocked()) { box.innerHTML = `<div class="so-strike"><div><b>${esc(lockMsg())}</b></div></div>`; return; }
     const p = P, d = D, e = d.projs.find(x => x.id === mg.pid) || {}, eu = d.ups.find(x => x.id === mg.uid) || {};
     const mains = d.projs.filter(x => x.kind !== 'sub' && x.id !== e.id), name = id => (d.projs.find(x => x.id === id) || {}).name || '(đã xoá)';
     const Pn = pct(e.progress);
@@ -414,6 +449,7 @@
   }
 
   /* ---------- Sửa nội dung trang: Hành trình / Thành viên / Đánh giá / FAQ (danh sách) + Video / Liên hệ (một tài liệu) ---------- */
+  let imgState = {};
   function editor(box) {
     box = box || $id('cmBody'); if (!box) return;
     const S = SEC[ed.sec], p = P;
@@ -431,6 +467,7 @@
       else if (t === 'stars') o[k] = +f[k] || 5;
       else if (t === 'photo') o[k] = ed.photo || String(f[k] || '').trim();
       else if (t === 'cover') o[k] = ed.cover || String(f[k] || '').trim();
+      else if (t === 'imgs') o[k] = (imgState[k] || []).slice(0, 3);
       else o[k] = String(f[k] ?? '').trim();
     });
 
@@ -440,6 +477,19 @@
       box.innerHTML = `${tabs}
         <div class="card"><h2>${S.name}</h2><form id="edF">${S.fields.map(f => fieldHtml(S, f, v[f[0]])).join('')}<button class="btn">Lưu</button>${doc ? ' <button type="button" class="btn danger" id="edReset">Xoá mục này</button>' : ''}</form></div>`;
       bindTabs(); prevImg('cover', () => ed.cover, x => { ed.cover = x; });
+      imgState = {}; S.fields.filter(f => f[2] === 'imgs').forEach(([k]) => { imgState[k] = Array.isArray(v[k]) ? v[k].filter(okImg) : []; });
+      const drawImgs = k => {
+        const el = box.querySelector('[data-imgprev="' + k + '"]'); if (!el) return;
+        el.innerHTML = imgState[k].map((x, i) => `<div class="pth"><img src="${esc(x)}" alt=""><button type="button" data-imgrm="${k}|${i}" aria-label="Bỏ ảnh">×</button></div>`).join('');
+        el.querySelectorAll('[data-imgrm]').forEach(b => b.onclick = () => { const [kk, i] = b.dataset.imgrm.split('|'); imgState[kk].splice(+i, 1); drawImgs(kk); });
+      };
+      box.querySelectorAll('[data-imgs]').forEach(inp => {
+        const k = inp.dataset.imgs; drawImgs(k);
+        inp.onchange = async ev => {
+          for (const f of [...ev.target.files]) { if (imgState[k].length >= 3) { say('Tối đa 3 ảnh'); break; } try { imgState[k].push(await shrink(f, 960, .72, 90000)); } catch (x) { say(x.message); } }
+          ev.target.value = ''; drawImgs(k);
+        };
+      });
       $('#edF').onsubmit = async ev => {
         ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target)), o = {}; collectFields(f, o);
         if (o.videoUrl && !/^https?:\/\/\S+$/i.test(o.videoUrl)) return say('Link video phải bắt đầu bằng https://');
@@ -489,6 +539,7 @@
   let cm = { open: false, pid: '', view: 'main', dr: null }, pendingEdit = '';
   const draftOf = e => ({ name: e.name || '', desc: e.desc || '', kind: e.kind === 'sub' ? 'sub' : 'main', parentId: e.parentId || '', status: e.status || 'Đang làm', progress: pct(e.progress), bg: okImg(e.bgImg) ? e.bgImg : '' });
   function openComposer(pid, kind) {
+    if (isLocked()) { say(lockMsg()); return; }
     const e = D.projs.find(x => x.id === pid) || {};
     cm = { open: true, pid: pid || '', view: 'main', dr: draftOf(e) };
     if (!pid && kind) cm.dr.kind = kind;
@@ -517,7 +568,9 @@
     const body = $id('cmBody');
     if (v === 'main') {
       body.innerHTML = `<div class="cm-u">${Avatar.html(P, 'sm')}<div><b>${esc(hideEmail(P.pageName || P.name))}</b><div class="cm-chips"><select id="cmKind" aria-label="Loại dự án"><option value="main" ${dr.kind !== 'sub' ? 'selected' : ''}>Dự án chính</option><option value="sub" ${dr.kind === 'sub' ? 'selected' : ''}>Dự án phụ</option></select></div></div></div>
-        <input id="cmName" class="cm-name" maxlength="120" placeholder="Tên dự án" value="${esc(dr.name)}">
+        <div class="cm-namewrap"><input id="cmName" class="cm-name" maxlength="120" placeholder="Tên dự án" value="${esc(dr.name)}"><button type="button" class="cm-pm" data-cmpm aria-haspopup="true" aria-label="Chọn dự án"><i class="fa-solid fa-bars"></i></button>
+          <div class="cm-pmenu" id="cmPmenu" hidden><button type="button" class="cm-pnew" data-cmp="new"><i class="fa-solid fa-plus"></i> Dự án mới <small>(${dr.kind === 'sub' ? 'Dự án phụ' : 'Dự án chính'})</small></button>
+          ${D.projs.length ? '<hr>' : ''}${D.projs.map(x => `<button type="button" data-cmp="${esc(x.id)}" class="${x.id === cm.pid ? 'on' : ''}"><span data-no-i18n>${esc(x.name)}</span><small>${x.kind === 'sub' ? 'Phụ' : 'Chính'}</small></button>`).join('')}</div></div>
         <textarea id="cmDesc" class="cm-ta" maxlength="2000" placeholder="Bạn đang nghĩ gì? Mô tả ngắn về dự án…">${esc(dr.desc)}</textarea>
         ${dr.bg ? `<div class="cm-cover"><img src="${esc(dr.bg)}" alt="Ảnh bìa"><button type="button" data-cm="nocover" aria-label="Bỏ ảnh bìa">×</button></div>` : ''}
         <div class="cm-add"><span>Thêm vào bài viết của bạn</span><div class="cm-icons">${CBTN.map(([k, ic, l, c]) => `<button type="button" data-cm="${k}" title="${esc(l)}"><i class="fa-solid ${ic}" style="color:${c}"></i><em>${esc(l)}</em></button>`).join('')}</div></div>
@@ -568,6 +621,19 @@
     } catch (x) { say(x.message || x.code || 'Chưa thực hiện được'); const p = $id('cmPost'); if (p) p.disabled = false; }
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && cm.open) closeComposer(); });
+  document.addEventListener('click', ev => {   // menu ☰ chọn dự án trong hộp đăng bài
+    if (!cm.open) return;
+    const menu = $id('cmPmenu'); if (!menu) return;
+    if (ev.target.closest('[data-cmpm]')) { menu.hidden = !menu.hidden; return; }
+    const o = ev.target.closest('[data-cmp]');
+    if (o) {
+      const id = o.dataset.cmp;
+      if (id === 'new') { const kind = (cm.dr && cm.dr.kind) === 'sub' ? 'sub' : 'main'; cm.pid = ''; cm.dr = draftOf({}); cm.dr.kind = kind; }   // dự án mới: cùng loại với mục đang chọn
+      else { const x = D.projs.find(y => y.id === id); if (!x) return; cm.pid = id; cm.dr = draftOf(x); }
+      cm.view = 'main'; composer(); return;
+    }
+    if (!menu.hidden && !ev.target.closest('#cmPmenu')) menu.hidden = true;
+  });
 
   function editProject(pid) {
     const m = cur(); if (!m) { location.hash = '#/login'; return; }
@@ -579,7 +645,7 @@
   // Từ trang dự án: chủ dự án bấm "Chỉnh sửa" để vào thẳng tab quản lý
   function openManage(uid) { view = { id: uid, tab: 'manage', edit: false }; resetState(); location.hash = '#/u/' + uid; }
 
-  window.Social = { page, ensureProfile, sync, openManage, editProject, restoreMenu, profiles, reset: bust };
+  window.Social = { page, ensureProfile, sync, openManage, editProject, restoreMenu, profiles, reset: bust, appeal };
 
   /* ---------- CSS ---------- */
   const css = document.createElement('style');
