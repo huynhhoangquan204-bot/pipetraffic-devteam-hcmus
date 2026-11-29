@@ -449,8 +449,7 @@ const bub = (cls, label, text, media, x) => `<div class="pp-row ${cls}">${cls ==
 Msgx.ctx = {
   uid: () => me && me.id, th: () => me && me.id, find: id => msgs.find(m => m.id === id), redraw: () => drawChat(),
   ai: {   // chat với AI: cảm xúc / thu hồi chỉ áp dụng trên máy này
-    react(i, k) { const m = aiHist[i]; if (m) { m.r = m.r === k ? '' : k; drawChat(); } },
-    recall(i) { const m = aiHist[i]; if (m && confirm('Thu hồi tin nhắn này?')) { aiHist[i] = { ts: m.ts, role: m.role, text: '', recalled: true }; drawChat(); } }
+    react(i, k) { const m = aiHist[i]; if (m) { m.r = m.r === k ? '' : k; drawChat(); } }
   }
 };
 const aiOn = () => !!(window.PT_AI && typeof window.PT_AI.ask === 'function');
