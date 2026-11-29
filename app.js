@@ -97,7 +97,7 @@ const PCACHE = {};
 function ycard(p, st, byId) {   // thẻ dự án kiểu YouTube: ảnh 16:9, avatar + tên chủ dự án, lượt thích, bình luận, thời gian + menu ⋯
   st = st || { likes: {}, cmt: {}, profs: {} }; PCACHE[p.id] = p;
   const owner = p.ownerUid ? (st.profs[p.ownerUid] || { id: p.ownerUid, name: p.ownerName || p.owner || '?' }) : null;
-  const avr = owner ? Avatar.html({ ...owner, id: p.ownerUid }, 'sm') : Avatar.admin('sm'), av = `<a class="yc-avl" href="#/u/${owner ? esc(p.ownerUid) : 'admin'}" aria-label="Trang cá nhân" style="display:flex;flex:none;position:relative">${avr}</a>`, by = owner ? (owner.pageName || owner.name) : (p.owner || 'Pipe Traffic');
+  const avr = owner ? Avatar.html({ ...owner, id: p.ownerUid }, 'sm', true) : Avatar.admin('sm', true), av = `<a class="yc-avl" href="#/u/${owner ? esc(p.ownerUid) : 'admin'}" aria-label="Trang cá nhân" style="display:flex;flex:none;position:relative">${avr}</a>`, by = owner ? (owner.pageName || owner.name) : (p.owner || 'Pipe Traffic');
   const par = p.kind === 'sub' && p.parentId && byId && byId[p.parentId] ? ' · thuộc ' + esc(byId[p.parentId].name) : '';
   const th = imgOkP(p) ? `<img src="${p.bgImg}" alt="${esc(p.name)}" loading="lazy">` : `<span class="yc-ph">${esc(String(p.name || '?').trim().charAt(0).toUpperCase())}</span>`;
   const n = Math.min(100, Math.max(0, +p.progress || 0));
