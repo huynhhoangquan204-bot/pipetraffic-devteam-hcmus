@@ -169,7 +169,7 @@ async function bgShrink(file) {
 /* ===== Trang cá nhân admin: avatar + tên (lưu ở site/admin_profile) và lối vào các mục quản lý nội dung ===== */
 async function profileTab() {
   const d = (await Store.get('site', 'admin_profile').catch(() => null)) || {}, nm = d.name || 'Admin';
-  app.innerHTML = `<div class="card narrow pf"><div id="pfAv">${Avatar.html({ name: nm, avatar: d.avatar }, 'lg')}</div><h1>${esc(nm)}</h1><p class="muted">Quản trị viên Pipe Traffic</p>
+  app.innerHTML = `<div class="card narrow pf"><div id="pfAv">${Avatar.html({ name: nm, avatar: d.avatar }, 'lg')}</div><h1>${esc(nm)}</h1><p class="muted">Quản trị viên Pipe Traffic · <a class="plink" href="index.html#/u/admin" target="_blank" rel="noopener">Xem trang công khai</a></p>
     <input type="file" id="pfFile" accept="image/*" hidden>
     <div class="row" style="justify-content:center;gap:10px"><button class="btn" id="pfPick">${Avatar.ok(d.avatar) ? 'Đổi avatar' : 'Chọn avatar'}</button>${Avatar.ok(d.avatar) ? '<button class="btn ghost" id="pfDel">Xoá ảnh</button>' : ''}</div>
     <p class="muted pf-note">Ảnh được cắt vuông và thu nhỏ tự động, hiện cạnh tin nhắn của admin trong khung chat.</p>
@@ -199,6 +199,8 @@ function askReason(title) {
 
 async function projects() {
   const ps = await Store.list('projects'), e = ps.find(p => p.id === editing) || {};
+  const profs = {}; (await Store.list('profiles').catch(() => [])).forEach(x => { profs[x.id] = x; });
+  const lockOf = u => (profs[u] && +profs[u].lockUntil > Date.now()) ? +profs[u].lockUntil : 0;
   let bg = /^data:image\/(jpeg|png|webp|gif);base64,/.test(e.bgImg || '') ? e.bgImg : '';
   const pct = v => Math.min(100, Math.max(0, Math.round(+v || 0))), P = pct(e.progress);
   const team = ps.filter(p => !p.ownerUid), comm = ps.filter(p => p.ownerUid);
@@ -210,7 +212,8 @@ async function projects() {
     const th = /^data:image\/(jpeg|png|webp|gif);base64,/.test(p.bgImg || '') ? `<img src="${esc(p.bgImg)}" alt="">` : `<span class="yc-ph">${esc(String(p.name || '?').trim().charAt(0).toUpperCase())}</span>`;
     return `<div class="adm-pc${p.strike ? ' struck' : ''}"><div class="adm-pc-th">${th}<span class="adm-pc-k">${p.kind === 'sub' ? 'Phụ' : 'Chính'}</span>${own ? '<span class="adm-pc-k u">Người dùng</span>' : ''}<span class="adm-pc-pct">${pct(p.progress)}%</span><div class="adm-pc-bar"><i style="width:${pct(p.progress)}%"></i></div></div>
       <div class="adm-pc-body"><b>${esc(p.name)}</b><small class="muted">${esc(own ? (p.ownerName || p.owner || '?') : (p.owner || 'Pipe Traffic'))} · ${esc(p.status || '')}${par}${own && strikesOf(p.ownerUid) ? ` · ${strikesOf(p.ownerUid)} gậy` : ''}</small>
-      ${p.strike ? `<div class="adm-strike"><b>Đã đánh gậy</b> · ${fmt(p.strike.ts)}<br>Lý do: ${esc(p.strike.reason || '')}</div>` : ''}
+      ${p.strike ? `<div class="adm-strike"><b>Đã đánh gậy</b> · ${fmt(p.strike.ts)}<br>Lý do: ${esc(p.strike.reason || '')}${p.appeal ? `<br><b>Khiếu nại</b> · ${fmt(p.appeal.ts)}: ${esc(p.appeal.reason || '')}` : ''}</div>` : ''}
+      ${own && lockOf(p.ownerUid) ? `<div class="adm-strike">Khóa đăng bài đến ${fmt(lockOf(p.ownerUid))} <button class="btn ghost sm" data-ul="${esc(p.ownerUid)}">Mở khóa</button></div>` : ''}
       <div class="adm-pc-act"><a class="btn ghost sm" href="index.html#/p/${p.id}" target="_blank" rel="noopener">Xem</a>${own ? '' : ` <button class="btn ghost sm" data-e="${p.id}">Sửa</button> <button class="btn ghost sm" data-k="${p.id}">${p.kind === 'sub' ? '→ Chính' : '→ Phụ'}</button>`}
       ${p.strike ? `<button class="btn ghost sm" data-us="${p.id}">Gỡ gậy</button>` : `<button class="btn sm warn" data-st="${p.id}">Đánh gậy</button>`} <button class="btn danger" data-d="${p.id}">Xoá</button></div></div></div>`;
   };
@@ -255,7 +258,18 @@ async function projects() {
     const r = await askReason('Đánh gậy: ' + p.name); if (!r) return;
     const st = { reason: r, ts: Date.now(), by: 'admin' };
     try { await Store.put('projects', { ...p, strike: st, strikes: [...(p.strikes || []), st] }); } catch (x) { return toast(x.message); }
-    toast('Đã đánh gậy · dự án không còn hiển thị công khai'); render();
+    let extra = '';
+    const total = p.ownerUid ? ps.filter(x => x.ownerUid === p.ownerUid).reduce((n, x) => n + (x.strikes || []).length, 0) + 1 : 0;   // tổng số gậy của tài khoản (kể cả gậy vừa đánh)
+    if (p.ownerUid && total >= 3 && total % 3 === 0) {   // đủ 3 gậy: khóa đăng bài 3 ngày
+      try { const pf = profs[p.ownerUid] || { id: p.ownerUid, name: p.ownerName || '' }; await Store.put('profiles', { ...pf, lockUntil: Date.now() + 3 * 864e5, lockReason: 'Bị đánh gậy ' + total + ' lần' }); extra = ' · tài khoản bị khóa đăng bài 3 ngày'; }
+      catch (x) { extra = ' · chưa khóa được tài khoản: ' + (x.message || ''); }
+    }
+    toast('Đã đánh gậy · dự án không còn hiển thị' + extra); render();
+  });
+  document.querySelectorAll('[data-ul]').forEach(b => b.onclick = async () => {
+    const pf = profs[b.dataset.ul]; if (!pf || !confirm('Mở khóa đăng bài cho tài khoản này?')) return;
+    try { await Store.put('profiles', { ...pf, lockUntil: 0 }); } catch (x) { return toast(x.message); }
+    toast('Đã mở khóa'); render();
   });
   document.querySelectorAll('[data-us]').forEach(b => b.onclick = async () => {
     const p = ps.find(x => x.id === b.dataset.us); if (!p || !confirm('Gỡ gậy? Dự án sẽ hiển thị công khai trở lại.')) return;
@@ -573,5 +587,5 @@ if (window.I18N && I18N.add) I18N.add({
   'Tất cả': 'All', 'Dự án chính': 'Main projects', 'Dự án phụ': 'Sub-projects', 'Của người dùng': 'By users', 'Bị đánh gậy': 'Struck',
   'Lý do đánh gậy…': 'Reason for the strike…', '+ Thêm dự án của nhóm': '+ Add a team project', '← Trang cá nhân': '← Profile',
   'Tên hiển thị': 'Display name', 'Lưu thông tin': 'Save', 'Đổi avatar': 'Change avatar', 'Chọn avatar': 'Choose avatar', 'Xoá ảnh': 'Remove photo',
-  'Quản trị viên Pipe Traffic': 'Pipe Traffic administrator'
+  'Quản trị viên Pipe Traffic': 'Pipe Traffic administrator', 'Mở khóa': 'Unlock', 'Khiếu nại': 'Appeal', 'Xem trang công khai': 'View public page'
 }, [[/^(\d+) gậy$/, '$1 strikes'], [/^Lý do: (.*)$/, 'Reason: $1']]);
