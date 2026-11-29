@@ -132,7 +132,7 @@ const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
     menu.innerHTML = `<button type="button" data-mi="share"><i class="fa-solid fa-share-nodes"></i> Chia sẻ</button>
       <button type="button" data-mi="save"><i class="fa-${saved ? 'solid' : 'regular'} fa-bookmark"></i> ${saved ? 'Bỏ đánh dấu' : 'Đánh dấu'}</button>
       <button type="button" data-mi="copy"><i class="fa-solid fa-link"></i> Sao chép liên kết</button>
-      <button type="button" data-mi="hide"><i class="fa-solid fa-eye-slash"></i> Không quan tâm</button>`;
+      <button type="button" data-mi="hide"><i class="fa-solid fa-eye-slash"></i> Không quan tâm</button>${me && p.ownerUid === me.id ? '<button type="button" data-mi="edit"><i class="fa-solid fa-pen"></i> Chỉnh sửa bài viết</button>' : ''}`;
     menu.hidden = false; place(menu, btn.getBoundingClientRect(), 250);
   }
   document.addEventListener('click', async e => {
@@ -144,6 +144,7 @@ const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
       if (k === 'copy') { try { await navigator.clipboard.writeText(shareUrl(id)); toast('Đã sao chép liên kết'); } catch (x) { prompt('Sao chép liên kết:', shareUrl(id)); } }
       else if (k === 'share') { if (navigator.share) { try { await navigator.share({ title: p.name, text: p.name, url: shareUrl(id) }); } catch (x) { /* người dùng huỷ */ } } else { try { await navigator.clipboard.writeText(shareUrl(id)); toast('Đã sao chép liên kết để chia sẻ'); } catch (x) { prompt('Sao chép liên kết:', shareUrl(id)); } } }
       else if (k === 'save') { toast(BM.toggle(id) ? 'Đã đánh dấu bài viết' : 'Đã bỏ đánh dấu'); if (location.hash === '#/saved') route(); }
+      else if (k === 'edit') { if (window.Social && Social.editProject) Social.editProject(id); }
       else if (k === 'hide') { HIDE.add(id); document.querySelectorAll('.yc-w').forEach(c => { if (c.dataset.pid === id) c.remove(); }); toast('Đã ẩn bài viết này khỏi danh sách của bạn'); }
       return;
     }
@@ -348,15 +349,19 @@ async function project(id) {
       Cmt.mount($('#cmtVideoP'), 'p:' + id); return;
     }
     let h = '';
-    if (k === 'specs') { const d = D1('specs'); h = d ? `<div class="card"><h2>${esc(d.title || '')}</h2>${paras(d.body)}</div>` : empty; }
+    if (k === 'specs') {
+      const d = D1('specs'), steps = d && Array.isArray(d.steps) ? d.steps.filter(s => s && (s.t || s.d)) : [];
+      h = !d ? empty : `<div class="card ug-card"><h2>${esc(d.title || '')}</h2>${steps.length ? `<ol class="ug-steps">${steps.map((s, i) => `<li><span class="ug-n">${i + 1}</span><div class="ug-b">${s.t ? `<b>${rich(s.t)}</b>` : ''}${paras(String(s.d || '').split(/\n+/).filter(Boolean))}</div></li>`).join('')}</ol>` : ''}${paras(d.body)}</div>`;
+    }
     else if (k === 'journey') { const l = L('journey'); h = l.length ? `<section class="rounded-3xl bg-slate-900 text-white py-10 px-4"><div class="max-w-6xl mx-auto relative timeline-line">${Content.journey(l)}</div></section>` : empty; }
     else if (k === 'team') {
       const t = L('team'), r = L('rules');
       h = (t.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">${Content.team(t)}</div>` : '')
         + (r.length ? `<div class="card" style="margin-top:18px"><h2>Nguyên tắc</h2>${r.map(x => `<p><b>${esc(x.title)}</b>${x.text ? '<br>' + rich(x.text) : ''}</p>`).join('')}</div>` : '') || empty;
     }
-    else if (k === 'problems') { const d = D1('problems'); const im = a => (Array.isArray(a) && a.length) ? Media.html(a.filter(x => /^data:image\//.test(x) || /^https?:\/\//.test(x)).slice(0, 3).map(x => ({ t: 'img', src: x, name: '' }))) : '';
-      h = d ? `<div class="card"><h2>${esc(d.title || '')}</h2>${(d.problem && d.problem.length) || (d.problemImgs || []).length ? '<h3>Bài toán</h3>' + paras(d.problem) + im(d.problemImgs) : ''}${(d.solution && d.solution.length) || (d.solutionImgs || []).length ? '<h3>Giải pháp</h3>' + paras(d.solution) + im(d.solutionImgs) : ''}</div>` : empty; }
+    else if (k === 'problems') { const d = D1('problems'), items = d && Array.isArray(d.items) ? d.items.filter(x => x && (x.t || x.d || x.img)) : []; const im = a => (Array.isArray(a) && a.length) ? Media.html(a.filter(x => /^data:image\//.test(x) || /^https?:\/\//.test(x)).slice(0, 3).map(x => ({ t: 'img', src: x, name: '' }))) : '';
+      const itemHtml = items.length ? `<div class="pb-grid">${items.map(x => `<div class="pb-card">${x.img && (/^data:image\//.test(x.img) || /^https?:\/\//.test(x.img)) ? `<img src="${esc(x.img)}" alt="${esc(x.t || '')}" loading="lazy">` : ''}${x.t ? `<h3>${rich(x.t)}</h3>` : ''}${paras(String(x.d || '').split(/\n+/).filter(Boolean))}</div>`).join('')}</div>` : '';
+      h = d ? `<div class="card"><h2>${esc(d.title || '')}</h2>${itemHtml}${(d.problem && d.problem.length) || (d.problemImgs || []).length ? '<h3>Bài toán</h3>' + paras(d.problem) + im(d.problemImgs) : ''}${(d.solution && d.solution.length) || (d.solutionImgs || []).length ? '<h3>Giải pháp</h3>' + paras(d.solution) + im(d.solutionImgs) : ''}</div>` : empty; }
     else if (k === 'faq') {
       const rv = L('reviews'), fq = L('faq');
       h = (rv.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-6">${Content.reviews(rv)}</div>` : '') + (fq.length ? `<div class="space-y-4" style="margin-top:18px">${Content.faq(fq)}</div>` : '') || empty;
