@@ -354,8 +354,8 @@
       return [...rxGroup(list)].map(([k, c]) => `<button type="button" class="rx-chip${c.some(r => r.uid === uid) ? ' on' : ''}" data-react="${e(k)}" data-mid="${e(id)}" title="${e(k)}">${e(k)}${c.length > 1 ? ' ' + c.length : ''}</button>`).join('');
     },
     // Phần đứng trước nội dung bong bóng: "đã chuyển tiếp" + khối tin gốc được trả lời
-    pre(id) {
-      const c = this.ctx || {}, m = c.find && !isAi(id) && c.find(id); if (!m || m.recalled) return '';
+    pre(id, it) {
+      const c = this.ctx || {}, m = (it && (it.fwd || it.reply)) ? it : (c.find && !isAi(id) && c.find(id)); if (!m || m.recalled) return '';
       return (m.fwd ? '<small class="fw-tag">↪ Đã chuyển tiếp</small>' : '') + (m.reply && m.reply.text != null ? `<div class="rp-q"><b>${e(m.reply.name || '')}</b><span>${e(m.reply.text)}</span></div>` : '');
     },
     actbtn(id, mine) {                                  // nút ☺ (thả cảm xúc) + ⋮ (trả lời / chuyển tiếp / chỉnh sửa)
