@@ -391,8 +391,8 @@ window.Avatar = (function () {
       else { const c = COL[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COL.length]; h = '<span class="av ' + (cls || '') + '" style="background:' + c + '" aria-label="' + esc(name) + '"' + uid + '>' + esc(name.charAt(0).toUpperCase()) + '</span>'; }
       return u.id && window.Presence && Presence.is(u.id) ? this.dot(h) : h;
     },
-    dot: h => '<span class="avw">' + h + '<i class="av-dot" title="Đang online"></i></span>',
-    admin(cls) { const h = '<img class="av ' + (cls || '') + '" src="' + (this.adminImg || 'logo.jpg') + '" alt="Admin" onerror="this.onerror=null;this.src=\'https://i.postimg.cc/tgyk09xn/logo2.jpg\'">'; return window.Presence && Presence.is('admin') ? this.dot(h) : h; },
+    dot: h => '<span class="avw" style="position:relative;display:inline-flex;flex:none;line-height:0">' + h + '<i class="av-dot" title="Đang online" style="position:absolute;right:-1px;bottom:-1px;top:auto;left:auto;margin:0;display:block"></i></span>',
+    admin(cls, noDot) { const h = '<img class="av ' + (cls || '') + '" src="' + (this.adminImg || 'logo.jpg') + '" alt="Admin" data-uid="admin" onerror="this.onerror=null;this.src=\'https://i.postimg.cc/tgyk09xn/logo2.jpg\'">'; return !noDot && window.Presence && Presence.is('admin') ? this.dot(h) : h; },
     ai(cls) { return '<span class="av ai ' + (cls || '') + '" aria-label="AI">AI</span>'; }
   };
 })();
