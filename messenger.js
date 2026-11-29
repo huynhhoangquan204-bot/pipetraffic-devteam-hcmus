@@ -34,7 +34,7 @@
     const cls = ['ms-b', big && 'ms-big', mo && 'ms-mo', rc && 'ms-rc'].filter(Boolean).join(' ');
     return `<div class="ms-row ${me ? 'me' : 'them'}${m.who === 'ai' ? ' ai' : ''} p-${pos}${isNew ? ' new' : ''}${chips ? ' has-rx' : ''}">`
       + (me ? '' : `<div class="ms-av">${pos === 'last' || pos === 'single' ? (m.av || '') : ''}</div>`)
-      + `<div class="ms-col"><div class="${cls}"${lk ? ` style="font-size:${lk.toFixed(2)}rem"` : ''} title="${esc(m.ts ? new Date(m.ts).toLocaleString('vi-VN') : '')}">${rc || !Msgx.pre ? '' : Msgx.pre(m.id)}${Msgx.body(m.text, m.media, rc, m.edited)}${chips ? `<div class="ms-rx">${chips}</div>` : ''}</div></div>`
+      + `<div class="ms-col"><div class="${cls}"${lk ? ` style="font-size:${lk.toFixed(2)}rem"` : ''} title="${esc(m.ts ? new Date(m.ts).toLocaleString('vi-VN') : '')}">${rc || !Msgx.pre ? '' : Msgx.pre(m.id, m)}${Msgx.body(m.text, m.media, rc, m.edited)}${chips ? `<div class="ms-rx">${chips}</div>` : ''}</div></div>`
       + (rc || m.noact ? '' : `<div class="ms-act">${Msgx.actbtn(m.id, m.mine)}</div>`) + '</div>';
   }
 
