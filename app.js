@@ -711,7 +711,7 @@ async function profile() {
   if (!me) { location.hash = '#/login'; return; }
   const v = k => esc(me[k] || '');
   const sel = g => (me.gender === g ? ' selected' : '');
-  wrap(`<a href="#/" class="plink">&larr; Trang chính</a>
+  wrap(`<a href="#/u/${me.id}" class="plink">&larr; Trang cá nhân</a>
   <div class="card narrow pf">
     <div id="pfAv">${Avatar.html(me, 'lg')}</div>
     <h1>${esc(me.name)}</h1><p class="muted">${esc(me.email)}</p>
