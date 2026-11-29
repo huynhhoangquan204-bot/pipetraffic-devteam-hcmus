@@ -3750,3 +3750,54 @@ html[data-theme=dark] .dyn-add:hover:not(:disabled){background:#0c2a40}
 .pb-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
 .pb-card h3{margin:12px 14px 4px;font-size:1.02rem}.pb-card p{margin:4px 14px;font-size:.92rem;line-height:1.5}
 html[data-theme=dark] .pb-card{background:#111c31;border-color:#26364f}
+
+/* ===== v29: nút trong phần chỉnh sửa dự án (hộp đăng bài + Sửa nội dung) và dropdown chọn dự án ===== */
+:is(#cmBody,#soEd) .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:12px;padding:10px 22px;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .2s,background .2s,color .2s,border-color .2s}
+:is(#cmBody,#soEd) .btn:not(.ghost):not(.danger){background:linear-gradient(135deg,#0284c7,#4f46e5);color:#fff;box-shadow:0 6px 16px rgba(2,132,199,.28)}
+:is(#cmBody,#soEd) .btn:not(.ghost):not(.danger):hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(79,70,229,.32)}
+:is(#cmBody,#soEd) .btn.ghost{background:#f1f5f9;color:#0369a1;border-color:#cbd5e1}
+:is(#cmBody,#soEd) .btn.ghost:hover:not(:disabled){background:#e0f2fe;border-color:#7dd3fc;transform:translateY(-1px)}
+:is(#cmBody,#soEd) .btn.danger{background:#fff1f2;color:#be123c;border-color:#fecdd3}
+:is(#cmBody,#soEd) .btn.danger:hover{background:#be123c;color:#fff;border-color:#be123c;transform:translateY(-1px);box-shadow:0 8px 18px rgba(190,18,60,.28)}
+:is(#cmBody,#soEd) .btn:active{transform:translateY(0)}
+:is(#cmBody,#soEd) .btn:disabled{opacity:.45;cursor:default;transform:none;box-shadow:none}
+:is(#cmBody,#soEd) .btn:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+:is(#cmBody,#soEd) .btn.sm{padding:7px 14px;border-radius:10px;font-size:.82rem}
+:is(#cmBody,#soEd) .btn.ghost.sm[data-mv]{width:36px;padding:0;height:34px;font-size:.78rem}   /* mũi tên lên / xuống */
+:is(#cmBody,#soEd) .item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;margin-top:8px;transition:border-color .15s,box-shadow .15s}
+:is(#cmBody,#soEd) .item:hover{border-color:#bae6fd;box-shadow:0 6px 16px rgba(15,23,42,.06)}
+:is(#cmBody,#soEd) .item>div:last-child{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+/* dấu × xoá ảnh */
+:is(#cmBody,#soEd) .pth{position:relative;display:inline-block;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 2px 8px rgba(15,23,42,.1)}
+:is(#cmBody,#soEd) .pth img{display:block;max-width:150px;max-height:110px;object-fit:cover}
+:is(#cmBody,#soEd) .pth button,.cm-cover button{position:absolute;top:6px;right:6px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:rgba(15,23,42,.72);color:#fff;font-size:1rem;line-height:1;padding:0;cursor:pointer;backdrop-filter:blur(4px);transition:background .15s,transform .15s}
+:is(#cmBody,#soEd) .pth button:hover,.cm-cover button:hover{background:#e11d48;transform:scale(1.1)}
+/* nút ▲ ▼ × trong editor Hướng dẫn / Bài toán */
+.dyn-h button{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#475569;font-size:.78rem;padding:0;cursor:pointer;transition:background .15s,color .15s,border-color .15s,transform .15s}
+.dyn-h button:hover:not(:disabled){background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;transform:translateY(-1px)}
+.dyn-h button[data-dm=rm]{font-size:1.05rem}.dyn-h button[data-dm=rm]:hover:not(:disabled){background:#be123c;border-color:#be123c;color:#fff}
+.dyn-add{border-radius:12px;border-style:dashed;transition:background .15s,transform .15s}.dyn-add:hover:not(:disabled){transform:translateY(-1px)}
+.cm-post{border-radius:14px;box-shadow:0 8px 20px rgba(2,132,199,.28);transition:transform .15s,box-shadow .2s}.cm-post:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 26px rgba(2,132,199,.34)}
+html[data-theme=dark] :is(#cmBody,#soEd) .btn.ghost{background:#1e293b;color:#7dd3fc;border-color:#334155}
+html[data-theme=dark] :is(#cmBody,#soEd) .btn.ghost:hover:not(:disabled){background:#0c2a40;border-color:#38bdf8}
+html[data-theme=dark] :is(#cmBody,#soEd) .btn.danger{background:#3b1220;color:#fda4af;border-color:#5b1a2c}
+html[data-theme=dark] :is(#cmBody,#soEd) .btn.danger:hover{background:#be123c;color:#fff;border-color:#be123c}
+html[data-theme=dark] :is(#cmBody,#soEd) .item{background:#0f1a2e;border-color:#26364f}
+html[data-theme=dark] :is(#cmBody,#soEd) .item:hover{border-color:#0c4a6e}
+html[data-theme=dark] :is(#cmBody,#soEd) .pth{border-color:#26364f}
+html[data-theme=dark] .dyn-h button{background:#1e293b;border-color:#334155;color:#cbd5e1}
+html[data-theme=dark] .dyn-h button:hover:not(:disabled){background:#0c2a40;color:#7dd3fc;border-color:#38bdf8}
+/* Dropdown ☰ chọn dự án (chính / phụ): trượt xuống gọn, đúng vị trí, không bị cắt */
+.cm-namewrap{position:relative}
+.cm-pm{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;transition:background .15s,transform .15s}
+.cm-pm:hover{transform:translateY(-1px)}
+.cm-pmenu{top:calc(100% + 8px);right:0;left:auto;width:min(340px,100%);max-height:min(300px,50vh);padding:8px;border-radius:16px;transform-origin:top right;animation:cmDrop .18s ease-out;z-index:60}
+@keyframes cmDrop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.cm-pcap{padding:4px 10px 6px;font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#94a3b8}
+.cm-pnone{margin:0;padding:12px 10px;color:#64748b;font-size:.88rem;text-align:center}
+.cm-pmenu button{border-radius:10px;padding:10px 12px}
+.cm-pmenu button small{flex:none;padding:2px 9px;border-radius:99px;background:#e0f2fe;color:#0369a1;font-size:.7rem;font-weight:700}
+.cm-pmenu button.on{background:#e0f2fe;color:#0369a1}
+html[data-theme=dark] .cm-pmenu button small{background:#0c2a40;color:#7dd3fc}
+html[data-theme=dark] .cm-pmenu button.on{background:#0c2a40;color:#7dd3fc}
+@media(prefers-reduced-motion:reduce){.cm-pmenu,.dm-menu{animation:none}}
