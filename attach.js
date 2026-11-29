@@ -387,14 +387,15 @@
     clearReply() { this.rp = null; document.querySelectorAll('.rp-bar').forEach(x => x.remove()); },
     fwd(mid) {                                          // chuyển tiếp tin sang cuộc trò chuyện với người khác
       const c = this.ctx || {}, m = c.find && c.find(mid); if (!m || m.recalled) return;
-      const tg = (c.targets && c.targets()) || [];
-      if (!tg.length) return say('Chưa có người nhận để chuyển tiếp.');
+      Promise.resolve(c.targets ? c.targets() : []).catch(() => []).then(tg => {
+      tg = tg || [];
+      if (!tg.length) return say('Bạn chưa có bạn bè nào để chuyển tiếp.');
       const old = document.getElementById('fwOv'); if (old) old.remove();
       const ov = document.createElement('div'); ov.id = 'fwOv'; ov.className = 'me-ov';
       const prev = (Attach.isPh(m.text) || !m.text) ? '[Tệp đính kèm]' : String(m.text).slice(0, 120);
-      const rows = f => tg.filter(t => !f || String(t.name || '').toLowerCase().includes(f)).slice(0, 60).map(t => `<button type="button" class="fw-row" data-fwto="${e(t.id)}">${e(t.name || 'Người dùng')}</button>`).join('') || '<p class="fw-none">Không có người nhận phù hợp.</p>';
-      ov.innerHTML = `<div class="me-card" role="dialog" aria-label="Chuyển tiếp tin nhắn"><h4>Chuyển tiếp tin nhắn</h4><div class="rp-q"><span>${e(prev)}</span></div>
-        <input type="search" class="fw-q" placeholder="Tìm người nhận…" autocomplete="off"><div class="fw-list">${rows('')}</div>
+      const rows = f => tg.filter(t => !f || String(t.name || '').toLowerCase().includes(f)).slice(0, 60).map(t => `<button type="button" class="fw-row" data-fwto="${e(t.id)}">${t.av || ''}<span>${e(t.name || 'Người dùng')}</span></button>`).join('') || '<p class="fw-none">Không có người nhận phù hợp.</p>';
+      ov.innerHTML = `<div class="me-card" role="dialog" aria-label="Chuyển tiếp tin nhắn"><h4>Chuyển tiếp tới bạn bè</h4><div class="rp-q"><span>${e(prev)}</span></div>
+        <input type="search" class="fw-q" placeholder="Tìm tên bạn bè…" autocomplete="off"><div class="fw-list">${rows('')}</div>
         <div class="me-act"><button type="button" class="me-no" data-fwx>Đóng</button></div></div>`;
       document.body.appendChild(ov);
       const close = () => ov.remove(), q = ov.querySelector('.fw-q');
@@ -407,6 +408,8 @@
           const t = tg.find(x => String(x.id) === b.dataset.fwto); if (!t || !t.send) throw new Error('Không gửi được tới người này');
           await t.send(m); say('Đã chuyển tiếp tới ' + (t.name || 'người dùng')); close();
         } catch (x) { b.disabled = false; say(x.message || 'Chưa chuyển tiếp được'); }
+      });
+    
       });
     },
     edit(mid) {
@@ -507,7 +510,7 @@
 .rp-q b{display:block;font-size:.72rem;opacity:.85}.rp-q span{display:block;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .ms-row.me .rp-q{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.85)}
 .fw-tag{display:block;font-size:.7rem;opacity:.75;margin-bottom:3px}
-.fw-row{display:block;width:100%;box-sizing:border-box;text-align:left;border:0;border-radius:10px;background:#f1f5f9;color:#0f172a;font:inherit;padding:10px 12px;margin-top:8px;cursor:pointer}
+.fw-row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;border:0;border-radius:10px;background:#f1f5f9;color:#0f172a;font:inherit;padding:10px 12px;margin-top:8px;cursor:pointer}
 .fw-row:hover{background:#e0e7ff}.fw-me{background:#e0f2fe}
 .fw-q{width:100%;box-sizing:border-box;margin-top:10px;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a}
 .fw-list{max-height:34vh;overflow-y:auto}.fw-none{text-align:center;color:#64748b;font-size:.88rem;margin:12px 0}
