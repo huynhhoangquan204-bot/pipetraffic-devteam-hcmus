@@ -6,6 +6,15 @@ const wrap = h => { app.innerHTML = `<div class="pt-app max-w-5xl mx-auto px-4 p
 const badge = s => `<span class="tag ${s === 'Hoàn thành' ? 'done' : s === 'Đang làm' ? 'run' : ''}">${esc(s)}</span>`;
 let me = Store.me();
 
+/* --- Dự án bị admin đánh gậy: không đăng công khai (chủ dự án và admin vẫn thấy). Lọc ngay ở Store nên mọi trang (trang chủ, tìm kiếm, trang cá nhân...) đều tuân theo --- */
+const isAdminSess = () => { try { return sessionStorage.getItem('pt_admin') === '1'; } catch (x) { return false; } };
+const strikeSeen = p => !p || !p.strike || isAdminSess() || (!!me && p.ownerUid === me.id);
+(function () {
+  const rawList = Store.list, rawListen = Store.listen; Store.listRaw = rawList;
+  Store.list = async function (col, opt) { const r = await rawList.call(this, col, opt); return col === 'projects' ? r.filter(strikeSeen) : r; };
+  Store.listen = function (col, opt, cb, er) { return rawListen.call(this, col, opt, col === 'projects' ? l => cb(l.filter(strikeSeen)) : cb, er); };
+})();
+
 /* --- Liên kết mạng xã hội ở chân trang (sửa trong config.js, mục links; để trống thì ẩn biểu tượng) --- */
 const LINKS = { github: 'https://github.com/huynhhoangquan204-bot/pipetraffic-devteam-hcmus', facebook: '', youtube: 'https://www.youtube.com/watch?v=al_L4F2ac9c&t=1s', ...((window.APP_CONFIG || {}).links || {}) };
 function applyLinks() {
@@ -55,7 +64,7 @@ function renderAuth() {
     ? `<a href="#/u/${me.id}" title="Trang cá nhân" class="navuser flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-sky-600">${Avatar.html(me, 'sm')}<span class="navname">${esc(me.name)}</span></a><button data-out class="text-sm font-medium text-slate-500 hover:text-sky-600">Thoát</button>`
     : `<a href="#/login" class="${btn}"><i class="fa-solid fa-right-to-bracket text-xs"></i> Đăng nhập</a>`;
   const at = $('#authTop');
-  if (at) at.innerHTML = me ? `<a href="#/u/${me.id}" title="Trang cá nhân" class="at-av">${Avatar.html(me, 'sm')}</a>` : '<a href="#/login" class="at-btn ghost">Đăng nhập</a><a href="#/login/register" class="at-btn">Đăng ký</a>';
+  if (at) at.innerHTML = me ? `<a href="#/u/${me.id}" title="Trang cá nhân" class="at-av">${Avatar.html(me, 'sm')}</a>` : '<a href="#/login" class="at-btn ghost">Đăng nhập</a><a href="#/login/register" class="at-btn ghost">Đăng ký</a>';
   ($('#authSlotM') || {}).innerHTML = me
     ? `<a href="#/u/${me.id}" onclick="toggleMobileMenu(true)" class="navuser flex items-center gap-3 py-2 text-slate-700 font-semibold border-b border-slate-100">${Avatar.html(me, 'sm')}<span class="navname">${esc(me.name)}</span><span class="text-xs text-sky-600 font-medium">Trang cá nhân</span></a><button data-out class="block w-full text-center py-2 text-slate-500 font-medium">Thoát</button>`
     : `<a href="#/login" onclick="toggleMobileMenu(true)" class="block text-center bg-sky-600 text-white py-3 rounded-xl font-bold mt-2 shadow-lg shadow-sky-600/30">Đăng nhập</a>`;
@@ -88,11 +97,11 @@ const PCACHE = {};
 function ycard(p, st, byId) {   // thẻ dự án kiểu YouTube: ảnh 16:9, avatar + tên chủ dự án, lượt thích, bình luận, thời gian + menu ⋯
   st = st || { likes: {}, cmt: {}, profs: {} }; PCACHE[p.id] = p;
   const owner = p.ownerUid ? (st.profs[p.ownerUid] || { id: p.ownerUid, name: p.ownerName || p.owner || '?' }) : null;
-  const av = owner ? Avatar.html(owner, 'sm') : Avatar.admin('sm'), by = owner ? (owner.pageName || owner.name) : (p.owner || 'Pipe Traffic');
+  const avr = owner ? Avatar.html({ ...owner, id: p.ownerUid }, 'sm') : Avatar.admin('sm'), av = owner ? `<a class="yc-avl" href="#/u/${esc(p.ownerUid)}" aria-label="Trang cá nhân" style="display:flex;flex:none">${avr}</a>` : avr, by = owner ? (owner.pageName || owner.name) : (p.owner || 'Pipe Traffic');
   const par = p.kind === 'sub' && p.parentId && byId && byId[p.parentId] ? ' · thuộc ' + esc(byId[p.parentId].name) : '';
   const th = imgOkP(p) ? `<img src="${p.bgImg}" alt="${esc(p.name)}" loading="lazy">` : `<span class="yc-ph">${esc(String(p.name || '?').trim().charAt(0).toUpperCase())}</span>`;
   const n = Math.min(100, Math.max(0, +p.progress || 0));
-  return `<div class="yc yc-w" data-pid="${esc(p.id)}"><a class="yc-a" href="#/p/${esc(p.id)}" style="display:block;color:inherit;text-decoration:none"><div class="yc-th">${th}<span class="yc-k">${p.kind === 'sub' ? 'Phụ' : 'Chính'}</span><span class="yc-pct">${n}%</span><div class="yc-bar"><i style="width:${n}%"></i></div></div></a>
+  return `<div class="yc yc-w" data-pid="${esc(p.id)}"><a class="yc-a" href="#/p/${esc(p.id)}" style="display:block;color:inherit;text-decoration:none"><div class="yc-th">${th}<span class="yc-k">${p.kind === 'sub' ? 'Phụ' : 'Chính'}</span>${p.strike ? '<span class="yc-strike">Bị gỡ</span>' : ''}<span class="yc-pct">${n}%</span><div class="yc-bar"><i style="width:${n}%"></i></div></div></a>
     <div class="yc-meta">${av}<a class="yc-tx" href="#/p/${esc(p.id)}" style="color:inherit;text-decoration:none"><b class="yc-t">${esc(p.name)}</b><span class="yc-o">${esc(by)}${par}</span><span class="yc-s">♥ ${st.likes[p.id] || 0} · 💬 ${st.cmt[p.id] || 0} · ${esc(ago(p.ts))} · ${esc(p.status || '')}</span></a>
     <button type="button" class="yc-more" data-more="${esc(p.id)}" aria-label="Tuỳ chọn bài viết" aria-haspopup="true">⋯</button></div></div>`;
 }
@@ -143,35 +152,39 @@ const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
   addEventListener('hashchange', () => { close(); prev.hidden = true; });
   addEventListener('scroll', () => { close(); prev.hidden = true; }, { passive: true });
 
-  /* --- Rê chuột vào bài viết: xem nhanh nội dung bên trong --- */
-  let timer = 0, curId = '';
-  const ucc = {}, updc = { t: 0, v: [] };
-  const sections = [['specs', 'Hướng dẫn'], ['journey', 'Hành trình'], ['team', 'Thành viên'], ['rules', 'Nguyên tắc'], ['problems', 'Bài toán & giải pháp'], ['video', 'Video'], ['reviews', 'Đánh giá'], ['faq', 'FAQ'], ['contact', 'Liên hệ']];
-  async function build(p) {
-    let uc = [];
-    if (p.ownerUid) { const c = ucc[p.ownerUid]; if (c && Date.now() - c.t < 30000) uc = c.v; else { uc = await Store.list('ucontent', { where: ['ownerUid', '==', p.ownerUid] }).catch(() => []); ucc[p.ownerUid] = { t: Date.now(), v: uc }; } }
+  /* --- Menu ⋯ dưới thumbnail không có nút "Thu hồi / Unsend" (chỉ dùng trong chat) --- */
+  let rafU = 0;
+  const stripUnsend = () => { rafU = 0; document.querySelectorAll('.yc-menu button, .yc-menu a').forEach(b => { if (/^\s*(↩\s*)?(thu hồi|unsend)/i.test(b.textContent)) b.remove(); }); };
+  new MutationObserver(() => { if (!rafU) rafU = requestAnimationFrame(stripUnsend); }).observe(document.body, { childList: true, subtree: true });
+
+  /* --- Rê chuột vào thumbnail: ảnh bìa mờ dần sang ảnh chụp màn hình bên trong dự án (lấy từ ảnh trong các cập nhật tuần), nhiều ảnh thì lần lượt chuyển --- */
+  const updc = { t: 0, v: [] }, shotsC = {}, hov = new WeakMap();
+  async function shotsOf(p) {
+    const c = shotsC[p.id]; if (c && Date.now() - c.t < 60000) return c.v;
     if (Date.now() - updc.t > 30000) { updc.v = await Store.list('updates').catch(() => []); updc.t = Date.now(); }
-    const mine = uc.filter(x => x.projectId === p.id), ups = updc.v.filter(u => u.projectId === p.id).sort((x, y) => (y.ts || 0) - (x.ts || 0));
-    const chips = sections.map(([k, l]) => { const n = mine.filter(x => x.sec === k).length; return n ? `<span>${esc(l)}${k === 'journey' || k === 'team' || k === 'rules' || k === 'reviews' || k === 'faq' ? ' · ' + n : ''}</span>` : ''; }).join('');
-    const desc = String(p.desc || '').trim(), n = Math.min(100, Math.max(0, +p.progress || 0));
-    return `<b class="pv-t">${esc(p.name)}</b><small>${p.kind === 'sub' ? 'Dự án phụ' : 'Dự án chính'} · ${esc(p.status || '')} · ${n}%</small><div class="pv-bar"><i style="width:${n}%"></i></div>
-      <p>${desc ? esc(desc.length > 280 ? desc.slice(0, 280) + '…' : desc) : '<i>Chưa có mô tả.</i>'}</p>${chips ? `<div class="pv-chips">${chips}</div>` : ''}
-      ${ups.length ? `<div class="pv-up"><b>${esc(ups[0].week || '')}</b> · ${esc(ups[0].title || '')}</div>` : ''}`;
+    const out = [];
+    updc.v.filter(u => u.projectId === p.id).sort((x, y) => (y.ts || 0) - (x.ts || 0)).forEach(u => Media.list(u).forEach(m => { if (m.t === 'img' && m.src !== p.bgImg && out.length < 5 && /^(https?:|data:image)/.test(m.src)) out.push(m.src); }));
+    shotsC[p.id] = { t: Date.now(), v: out }; return out;
   }
   document.addEventListener('mouseover', e => {
     if (!window.matchMedia || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
-    const card = e.target.closest('.yc-w'); if (!card || e.target.closest('.yc-more')) return;
-    const id = card.dataset.pid; if (id === curId && !prev.hidden) return;
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      const p = PCACHE[id]; if (!p || !menu.hidden) return; curId = id;
-      prev.innerHTML = '<small>Đang tải…</small>'; prev.hidden = false;
-      const r = card.getBoundingClientRect();
-      const put = () => { const w = 320; let x = r.right + 10; if (x + w > innerWidth - 8) x = r.left - w - 10; if (x < 8) x = Math.max(8, Math.min(innerWidth - w - 8, r.left)); prev.style.left = x + 'px'; prev.style.top = Math.max(8, Math.min(innerHeight - prev.offsetHeight - 8, r.top)) + 'px'; };
-      put(); const html = await build(p); if (curId !== id) return; prev.innerHTML = html; put();
-    }, 380);
+    const th = e.target.closest('.yc-w .yc-th'); if (!th || th.contains(e.relatedTarget)) return;
+    const p = PCACHE[th.closest('.yc-w').dataset.pid]; if (!p) return;
+    const st = { on: true, i: 0, tm: 0, iv: 0 }; hov.set(th, st);
+    st.tm = setTimeout(async () => {
+      const list = await shotsOf(p); if (!st.on || !list.length) return;
+      let box = th.querySelector('.yc-shots');
+      if (!box) { box = document.createElement('div'); box.className = 'yc-shots'; box.innerHTML = list.map(x => `<img src="${esc(x)}" alt="" loading="lazy">`).join(''); th.insertBefore(box, th.firstChild); }
+      const imgs = [...box.children], show = i => { imgs.forEach((x, k) => x.classList.toggle('on', k === i)); box.classList.add('on'); };
+      st.i = 0; requestAnimationFrame(() => show(0));
+      if (imgs.length > 1) st.iv = setInterval(() => { st.i = (st.i + 1) % imgs.length; show(st.i); }, 1500);
+    }, 200);
   });
-  document.addEventListener('mouseout', e => { const card = e.target.closest('.yc-w'); if (!card || card.contains(e.relatedTarget)) return; clearTimeout(timer); curId = ''; prev.hidden = true; });
+  document.addEventListener('mouseout', e => {
+    const th = e.target.closest('.yc-w .yc-th'); if (!th || th.contains(e.relatedTarget)) return;
+    const st = hov.get(th); if (!st) return; st.on = false; clearTimeout(st.tm); clearInterval(st.iv);
+    const box = th.querySelector('.yc-shots'); if (box) { box.classList.remove('on'); box.querySelectorAll('.on').forEach(x => x.classList.remove('on')); }
+  });
 })();
 async function saved() {
   const [ps, st] = await Promise.all([Store.list('projects'), projStats().catch(() => null)]);
@@ -211,13 +224,31 @@ async function home() {
     draw();
   } catch (e) { if (document.body.contains(box)) box.innerHTML = '<p class="err">Chưa tải được dự án: ' + esc(e.message) + '</p>'; }
 }
+/* Thanh tab của trang dự án: tab nào không đủ chỗ thì gom vào nút ☰ Thêm */
+function fitTabs() {
+  const box = $('#ptTabs'); if (!box) return;
+  box.querySelectorAll('.pt-tab-more, .pt-more-menu').forEach(x => x.remove());
+  const btns = [...box.querySelectorAll(':scope > [data-ptab]')]; btns.forEach(b => { b.hidden = false; });
+  if (box.scrollWidth <= box.clientWidth + 1) return;
+  const more = document.createElement('button'); more.type = 'button'; more.className = 'pt-tab-more'; more.setAttribute('aria-haspopup', 'true'); more.setAttribute('aria-expanded', 'false');
+  more.innerHTML = '<i class="fa-solid fa-bars"></i> Thêm'; box.appendChild(more);
+  let i = btns.length; while (i > 1 && box.scrollWidth > box.clientWidth + 1) { i--; btns[i].hidden = true; }
+  const menu = document.createElement('div'); menu.className = 'pt-more-menu'; menu.hidden = true; menu.setAttribute('role', 'menu');
+  menu.innerHTML = btns.slice(i).map(b => `<button type="button" role="menuitem" data-ptab="${b.dataset.ptab}" class="${b.classList.contains('on') ? 'on' : ''}">${b.textContent}</button>`).join('');
+  box.appendChild(menu); more.classList.toggle('on', !!menu.querySelector('.on'));
+}
+addEventListener('resize', () => { clearTimeout(fitTabs.t); fitTabs.t = setTimeout(fitTabs, 120); });
+document.addEventListener('click', e => { if (!e.target.closest('#ptTabs')) { const m = document.querySelector('#ptTabs .pt-more-menu'); if (m) m.hidden = true; } });
 const TABS = [['overview', 'Tổng quan'], ['specs', 'Hướng dẫn sử dụng'], ['journey', 'Hành trình'], ['team', 'Thành viên & Quy tắc'], ['problems', 'Bài toán & Giải pháp'], ['video', 'Video & Bình luận'], ['faq', 'Đánh giá & FAQ'], ['contact', 'Liên hệ']];
 async function project(id) {
   const [ps, ups, st] = await Promise.all([Store.list('projects'), Store.list('updates'), projStats(true).catch(() => null)]);
   const pj0 = ps.find(x => x.id === id);
   const ucAll = pj0 && pj0.ownerUid ? await Store.list('ucontent', { where: ['ownerUid', '==', pj0.ownerUid] }).catch(() => []) : [];
   const p = ps.find(x => x.id === id);
-  if (!p) { wrap('<p>Không tìm thấy dự án. <a class="plink" href="#/">Quay lại</a></p>'); return; }
+  if (!p) {
+    let gone = null; try { gone = (await Store.listRaw('projects')).find(x => x.id === id); } catch (e) { /* bỏ qua */ }
+    wrap(gone && gone.strike ? '<a href="#/" class="plink">&larr; Tất cả dự án</a><div class="card strike-note"><b>Dự án này đang bị gỡ khỏi chế độ công khai.</b></div>' : '<p>Không tìm thấy dự án. <a class="plink" href="#/">Quay lại</a></p>'); return;
+  }
   const all = ups.filter(u => u.projectId === id).reverse(), S = st || { likes: {}, mine: new Set(), cmt: {}, profs: {} };
   const mineP = !!me && !!p.ownerUid && p.ownerUid === me.id;
   const ow = p.ownerUid ? (S.profs[p.ownerUid] || { id: p.ownerUid, name: p.ownerName || p.owner || '?' }) : null;
@@ -230,6 +261,7 @@ async function project(id) {
   };
   wrap(`<a href="#/" class="plink">&larr; Tất cả dự án</a>
   <div class="row" style="margin-top:12px"><h1>${esc(p.name)}</h1>${badge(p.status)} <span class="tag">${p.kind === 'sub' ? 'Dự án phụ' : 'Dự án chính'}</span></div>
+  ${p.strike ? `<div class="strike-note"><b>Dự án đang bị gỡ khỏi chế độ công khai.</b> Lý do từ quản trị viên: ${esc(p.strike.reason || '')}</div>` : ''}
   ${imgOkP(p) ? `<img class="pcover pcover-hero" src="${p.bgImg}" alt="${esc(p.name)}">` : ''}
   <p class="sub">${esc(p.desc)}<br>Chủ dự án: ${ownerHtml}${mineP ? ' · <a class="plink" href="#" id="pjEdit">Chỉnh sửa bài viết</a>' : ''}</p>
   <div class="row" style="justify-content:flex-start;gap:10px;margin:0 0 12px"><button type="button" class="lk-btn${liked ? ' on' : ''}" id="pjLike" aria-pressed="${liked}" aria-label="Thích dự án">${likeHtml()}</button><small class="muted">💬 ${S.cmt[id] || 0} bình luận</small></div>
@@ -258,17 +290,33 @@ async function project(id) {
       $('#pjtl').innerHTML = tl(list, ts); $('#pjn').textContent = ts.length ? `${list.length}/${all.length} cập nhật khớp` : `${all.length} cập nhật`;
     };
   };
-  const overview = () => `<div class="card"><div class="pipe"><i style="width:${+p.progress || 0}%"></i></div><small class="muted">${+p.progress || 0}% hoàn thành</small></div>
-    <div class="row" style="margin:28px 0 0"><h2>Cập nhật theo tuần</h2></div>
+  const overview = () => `<div class="row" style="margin:8px 0 0"><h2>Cập nhật theo tuần</h2></div>
     <div class="psearch" role="search"><i class="fa-solid fa-magnifying-glass"></i><input id="pjq" type="search" placeholder="Tìm trong dự án này (tuần, tiêu đề, nội dung)…" autocomplete="off" maxlength="100" aria-label="Tìm trong dự án"></div>
     <small class="muted" id="pjn" style="display:block;margin:0 0 8px 6px">${all.length} cập nhật</small>
     <div class="tl" id="pjtl" data-autotr>${tl(all)}</div>`;
   let curTab = '';
+  const teamTab = async (k, panel) => {   // dự án do admin đăng: nội dung admin nhập ở Nội dung / Video & Liên hệ (theo dự án nếu có, không thì dùng chung)
+    panel.setAttribute('data-autotr', '');
+    if (k === 'specs' || k === 'problems') { panel.innerHTML = tpl('tpl-' + k) || '<div class="card"><p class="muted">Chưa có nội dung.</p></div>'; return; }
+    if (k === 'video') {
+      panel.innerHTML = '<section id="video" class="bg-white w-full" style="padding:24px 0 12px">' + Content.video(null) + '</section><div id="cmtVideoP" style="padding:18px 0 24px"></div>';
+      await fillContent('video', id); if (curTab === 'video' && $('#cmtVideoP')) Cmt.mount($('#cmtVideoP'), 'p:' + id); return;
+    }
+    if (k === 'contact') {
+      panel.innerHTML = '<div class="card so-contact"><p class="muted">Đang tải…</p></div>';
+      let d = null; try { d = await Promise.race([siteDoc('contact'), new Promise(ok => setTimeout(() => ok(null), 2500))]); } catch (e) { /* dùng mẫu */ }
+      if (curTab === 'contact') panel.innerHTML = `<div class="card so-contact">${Content.contact(d)}</div>`; return;
+    }
+    panel.innerHTML = tpl('tpl-' + k) || '<div class="card"><p class="muted">Chưa có nội dung.</p></div>';   // journey | team | faq
+    await fillContent(k, id);
+  };
   const showTab = async k => {
     curTab = k; const panel = $('#ptPanel'); if (!panel) return;
     document.querySelectorAll('[data-ptab]').forEach(b => { const on = b.dataset.ptab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    const mb = document.querySelector('.pt-tab-more'); if (mb) mb.classList.toggle('on', !!document.querySelector('.pt-more-menu .on'));
     const cm = $('#cmtProj'); if (cm) cm.hidden = k === 'video';          // tab Video đã có khung bình luận riêng
     if (k === 'overview') { panel.removeAttribute('data-autotr'); panel.innerHTML = overview(); bindSearch(); return; }
+    if (!p.ownerUid) { await teamTab(k, panel); return; }
     const secs = Content.sort(ucAll.filter(x => x.projectId === id));
     const L = s => secs.filter(x => x.sec === s), D1 = s => secs.find(x => x.id === id + '_' + s) || null;
     const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -296,8 +344,12 @@ async function project(id) {
     else if (k === 'contact') { const c = D1('contact'); h = c ? `<div class="card so-contact">${Content.contact(c)}</div>` : empty; }
     panel.innerHTML = h;
   };
-  $('#ptTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) showTab(b.dataset.ptab); };
-  showTab('overview');
+  $('#ptTabs').onclick = e => {
+    const mm = $('#ptTabs .pt-more-menu');
+    if (e.target.closest('.pt-tab-more')) { if (mm) { mm.hidden = !mm.hidden; $('#ptTabs .pt-tab-more').setAttribute('aria-expanded', String(!mm.hidden)); } return; }
+    const b = e.target.closest('[data-ptab]'); if (b) { showTab(b.dataset.ptab); if (mm) mm.hidden = true; }
+  };
+  showTab('overview'); fitTabs(); setTimeout(fitTabs, 250);
 }
 
 /* --- Đăng nhập: Google (bắt buộc) -> mật khẩu (Firebase Auth) -> tên / giới tính khi tạo mới --- */
@@ -531,7 +583,7 @@ function drawChat(busy) {
     inp.disabled = btn.disabled = true; inp.placeholder = 'Đăng nhập để nhắn tin cho admin';
     log.innerHTML = '<div class="pp-empty">Đăng nhập để nhắn tin cho admin.<br><a class="pp-btn" href="#/login" data-chat-close>Đăng nhập</a></div>'; return;
   }
-  inp.disabled = btn.disabled = false; inp.placeholder = 'Nhắn cho admin…';
+  inp.disabled = btn.disabled = false; inp.placeholder = 'Nhắn cho quản trị viên…';
   log.innerHTML = Chat.render(msgs.map(m => ({ id: m.id, who: m.from === 'user' ? 'me' : 'them', mine: m.from === 'user', ts: m.ts, text: m.text, media: m.media, recalled: m.recalled, edited: m.edited, lk: m.lk, list: Msgx.get(m.id), uid: me.id, av: Avatar.admin('sm') }))) || '<div class="pp-empty">Chưa có tin nhắn. Hãy gửi tin đầu tiên.</div>';
   if (stick) log.scrollTop = log.scrollHeight;
   Chat.paint(log);
@@ -702,7 +754,7 @@ async function route() {
   if (r === 'comments') { location.replace('#/video'); return; }            // link cũ #/comments -> trang Video
   if (me && me.agreed === false && r !== 'privacy') { location.replace('#/privacy'); return; }   // chưa đồng ý cam kết thì chỉ vào được trang này
   if (r !== 'u') Social.restoreMenu();   // rời trang cá nhân thì trả lại menu của Pipe Traffic
-  stopLive(); renderAuth(); if (window.paintSettings) window.paintSettings(); ensureMsgs(); ensureSocial(); DM.sync(); paintBadge(); toggleMobileMenu(true);
+  stopLive(); renderAuth(); if (window.paintSettings) window.paintSettings(); ensureMsgs(); ensureSocial(); DM.sync(); paintBadge(); if (me) Presence.start(me.id); else Presence.stop(); toggleMobileMenu(true);
   setActive(PAGES.includes(r) ? r : (r === '' || r === 'p' ? 'projects' : ''));
   window.scrollTo(0, 0);
   try {
@@ -794,4 +846,17 @@ const hideSplash = () => { const s = $('#splash'); if (s) { s.classList.add('off
   let tm = 0; const scan = () => document.querySelectorAll('#app select').forEach(mk);
   new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(scan, 20); }).observe(document.getElementById('app'), { childList: true, subtree: true });
   scan();
+})();
+
+
+/* ===== v23: bấm avatar -> trang cá nhân người khác (chỉ xem), chấm xanh online, avatar admin ===== */
+(function () {
+  document.addEventListener('click', e => {
+    const av = e.target.closest('.av[data-uid]'); if (!av || e.target.closest('a, button, #chatPop, .pf')) return;
+    const id = av.dataset.uid; if (!id) return;
+    e.preventDefault(); location.hash = '#/u/' + encodeURIComponent(id);
+  });
+  let t = 0;
+  addEventListener('pt-presence', () => { clearTimeout(t); t = setTimeout(() => { if (typeof chatOpen === 'function' && chatOpen()) drawChat(); }, 900); });   // ai online / offline -> vẽ lại chấm xanh trong khung chat
+  siteDoc('admin_profile').then(d => { if (d && Avatar.ok(d.avatar)) { Avatar.adminImg = d.avatar; if (chatOpen()) drawChat(); } }).catch(() => {});
 })();
