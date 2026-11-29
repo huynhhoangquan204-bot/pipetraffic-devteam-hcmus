@@ -17,7 +17,7 @@
     const name = hideEmail(m.name || 'Ẩn danh'), c = COLORS[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
     const when = m.ts ? new Date(m.ts).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '';
     const pr = m.uid ? ((profs || {})[m.uid] || {}) : null;   // bình luận của người đã đăng nhập: avatar + tên dẫn tới trang cá nhân
-    const av = pr ? Avatar.html({ id: m.uid, name: pr.pageName || pr.name || name, avatar: pr.avatar }, '') : `<span class="cmt-av" style="background:${c}">${esc(name.trim().charAt(0).toUpperCase() || '?')}</span>`;
+    const av = pr ? `<a href="#/u/${esc(m.uid)}" class="cmt-avl" aria-label="Trang cá nhân của ${esc(name)}">${Avatar.html({ id: m.uid, name: pr.pageName || pr.name || name, avatar: pr.avatar }, '')}</a>` : `<span class="cmt-av" style="background:${c}">${esc(name.trim().charAt(0).toUpperCase() || '?')}</span>`;
     const nm = m.uid ? `<a href="#/u/${esc(m.uid)}" class="cmt-nm" data-no-i18n>${esc(name)}</a>` : `<b data-no-i18n>${esc(name)}</b>`;
     return `<div class="cmt-it">${av}
       <div class="cmt-bd"><div class="cmt-top">${nm}<small>${esc(when)}</small></div>
@@ -91,7 +91,7 @@
 .cmt-bd{min-width:0;flex:1}
 .cmt-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .cmt-top b,.cmt-nm{font-size:.92rem;font-weight:700;color:inherit;text-decoration:none}.cmt-nm:hover{color:#0284c7}
-.cmt-it>.av,.cmt-it>.avw{flex:none}.cmt-top small{color:#64748b;font-size:.72rem}
+.cmt-it>.av,.cmt-it>.avw,.cmt-avl{flex:none}.cmt-avl{display:inline-flex;align-self:flex-start;text-decoration:none}.cmt-top small{color:#64748b;font-size:.72rem}
 .cmt-bd p{margin:3px 0 0;font-size:.93rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:#334155}
 .cmt-empty{margin:0;padding:18px 0;text-align:center;color:#64748b;font-size:.9rem}
 .cmt-empty a{color:#0284c7;text-decoration:underline}
