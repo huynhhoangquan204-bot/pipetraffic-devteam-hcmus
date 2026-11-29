@@ -490,6 +490,7 @@
       else o[k] = String(f[k] ?? '').trim();
     });
 
+    if (ed.sec === 'specs' || ed.sec === 'problems') return dynEditor(box, tabs, bindTabs, S);   // Hướng dẫn: tiêu đề + các bước · Bài toán: tiêu đề + các mục (mỗi mục có ảnh)
     if (S.single) {   // Video / Liên hệ
       const doc = secDoc(ed.sec), v = { ...(doc || {}) };
       if (ed.cover === '' && v.cover && String(v.cover).startsWith('data:')) ed.cover = v.cover;
@@ -550,6 +551,59 @@
   }
 
   /* ---------- Thanh đăng bài (popup kiểu Facebook): tạo / sửa dự án + từng mục nội dung của dự án ---------- */
+  /* ---------- Hướng dẫn sử dụng (tiêu đề + các bước) và Bài toán & giải pháp (tiêu đề + các mục có ảnh) ---------- */
+  function dynEditor(box, tabs, bindTabs, S) {
+    const sec = ed.sec, guide = sec === 'specs', doc = secDoc(sec), v = { ...(doc || {}) }, MAX = guide ? 40 : 8, word = guide ? 'bước' : 'mục';
+    let rows;
+    if (guide) rows = Array.isArray(v.steps) && v.steps.length ? v.steps.map(x => ({ t: x.t || '', d: x.d || '', img: '' })) : (v.body || []).map(t => ({ t: '', d: t, img: '' }));
+    else if (Array.isArray(v.items) && v.items.length) rows = v.items.map(x => ({ t: x.t || '', d: x.d || '', img: okImg(x.img) ? x.img : '' }));
+    else {   // dữ liệu cũ: bài toán + giải pháp -> hai mục
+      rows = [];
+      if ((v.problem || []).length || (v.problemImgs || []).length) rows.push({ t: 'Bài toán', d: (v.problem || []).join('\n'), img: (v.problemImgs || []).find(okImg) || '' });
+      if ((v.solution || []).length || (v.solutionImgs || []).length) rows.push({ t: 'Giải pháp', d: (v.solution || []).join('\n'), img: (v.solutionImgs || []).find(okImg) || '' });
+    }
+    box.innerHTML = `${tabs}<div class="card"><h2>${S.name}</h2><form id="edF" autocomplete="off">
+      <label>Tiêu đề</label><input type="text" name="title" maxlength="160" value="${esc(v.title || '')}" placeholder="${guide ? 'Ví dụ: Cách sử dụng hệ thống' : 'Ví dụ: Vấn đề và hướng giải quyết'}">
+      <div id="dynRows" class="dyn-rows"></div>
+      <button type="button" class="dyn-add" id="dynAdd"></button>
+      <div style="margin-top:16px"><button class="btn">Lưu</button>${doc ? ' <button type="button" class="btn danger" id="edReset">Xoá mục này</button>' : ''}</div></form></div>`;
+    bindTabs();
+    const host = $('#dynRows'), add = $('#dynAdd');
+    const draw = () => {
+      host.innerHTML = rows.map((r, i) => `<div class="dyn-row" data-i="${i}">
+        <div class="dyn-h"><b>${guide ? 'Bước' : 'Mục'} ${i + 1}</b><span><button type="button" data-dm="up" ${i ? '' : 'disabled'} aria-label="Lên">▲</button><button type="button" data-dm="dn" ${i < rows.length - 1 ? '' : 'disabled'} aria-label="Xuống">▼</button><button type="button" data-dm="rm" aria-label="Xoá ${word} này">×</button></span></div>
+        <input type="text" data-f="t" maxlength="160" placeholder="Tiêu đề ${word}" value="${esc(r.t)}">
+        <textarea data-f="d" maxlength="2000" placeholder="${guide ? 'Mô tả chi tiết bước này' : 'Nội dung mục này'} (có thể **in đậm**)">${esc(r.d)}</textarea>
+        ${guide ? '' : `<div class="dyn-img">${r.img ? `<div class="pth"><img src="${esc(r.img)}" alt=""><button type="button" data-dm="noimg" aria-label="Bỏ ảnh">×</button></div>` : ''}<label class="dyn-pick">${r.img ? 'Đổi ảnh' : '＋ Thêm 1 ảnh'}<input type="file" accept="image/*" data-f="img" hidden></label></div>`}
+      </div>`).join('') || `<p class="muted">Chưa có ${word} nào. Bấm nút bên dưới để thêm.</p>`;
+      add.textContent = rows.length >= MAX ? `Đã đủ ${MAX} ${word}` : `＋ Thêm ${word}`; add.disabled = rows.length >= MAX;
+    };
+    draw();
+    host.addEventListener('input', ev => { const f = ev.target.dataset.f, i = +ev.target.closest('.dyn-row').dataset.i; if (f === 't' || f === 'd') rows[i][f] = ev.target.value; });
+    host.addEventListener('change', async ev => {
+      if (ev.target.dataset.f !== 'img') return;
+      const i = +ev.target.closest('.dyn-row').dataset.i, f = ev.target.files[0]; if (!f) return;
+      try { rows[i].img = await shrink(f, 800, .7, 60000); draw(); } catch (x) { say(x.message); }
+    });
+    host.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-dm]'); if (!b) return;
+      const i = +b.closest('.dyn-row').dataset.i, k = b.dataset.dm;
+      if (k === 'rm') rows.splice(i, 1);
+      else if (k === 'noimg') rows[i].img = '';
+      else { const j = k === 'up' ? i - 1 : i + 1; if (j < 0 || j >= rows.length) return; [rows[i], rows[j]] = [rows[j], rows[i]]; }
+      draw();
+    });
+    add.onclick = () => { if (rows.length < MAX) { rows.push({ t: '', d: '', img: '' }); draw(); const l = host.querySelectorAll('.dyn-row'); const last = l[l.length - 1]; if (last) { last.scrollIntoView({ block: 'nearest' }); const t = last.querySelector('[data-f=t]'); if (t) t.focus(); } } };
+    $('#edF').onsubmit = async ev => {
+      ev.preventDefault(); const title = String(new FormData(ev.target).get('title') || '').trim();
+      const keep = rows.filter(r => r.t.trim() || r.d.trim() || r.img).map(r => ({ t: r.t.trim(), d: r.d.trim(), ...(guide ? {} : { img: r.img || '' }) }));
+      const o = guide ? { title, steps: keep, body: [] } : { title, items: keep, problem: [], solution: [], problemImgs: [], solutionImgs: [] };
+      try { await Store.put('ucontent', { ...(doc || {}), ...o, id: ed.pid + '_' + sec, sec, ownerUid: P.id, projectId: ed.pid }); } catch (x) { return say(x.message || x.code); }
+      say('Đã lưu'); reload();
+    };
+    if ($('#edReset')) $('#edReset').onclick = async () => { if (confirm('Xoá nội dung mục này?')) { try { await Store.del('ucontent', doc.id); } catch (x) { return say(x.message || x.code); } say('Đã xoá'); reload(); } };
+  }
+
   const GROUPS = { specs: ['specs'], journey: ['journey'], team: ['team', 'rules'], problems: ['problems'], video: ['video'], faq: ['reviews', 'faq'], contact: ['contact'] };
   const CBTN = [['cover', 'fa-image', 'Ảnh bìa', '#22c55e'], ['overview', 'fa-sliders', 'Tổng quan', '#0ea5e9'], ['specs', 'fa-book-open', 'Hướng dẫn sử dụng', '#6366f1'],
     ['journey', 'fa-timeline', 'Hành trình', '#f59e0b'], ['team', 'fa-users', 'Thành viên & nguyên tắc', '#ec4899'], ['problems', 'fa-lightbulb', 'Bài toán & giải pháp', '#eab308'],
