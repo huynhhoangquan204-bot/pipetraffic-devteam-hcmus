@@ -127,7 +127,10 @@
     if (tk !== token) return;
     if (!p) { ctx.wrap('<p>Không tìm thấy trang này. <a class="plink" href="#/">Về trang Pipe Traffic</a></p>'); return; }
     if (view.id !== id) { view = { id, tab: 'home', edit: false }; resetState(); }
-    if (sub === 'followers' || sub === 'friends') view.tab = sub; else if (view.tab === 'followers' || view.tab === 'friends') view.tab = 'home';   // trang danh sách riêng: #/u/<id>/followers | friends
+    const wasH = view.fh; view.fh = sub === 'main' || sub === 'sub';
+    if (sub === 'followers' || sub === 'friends') view.tab = sub;
+    else if (view.fh) { view.tab = sub; view.kind = sub; }   // #/u/<id>/main: chỉ các dự án chính của người này
+    else if (wasH || view.tab === 'followers' || view.tab === 'friends') view.tab = 'home';   // trang danh sách riêng: #/u/<id>/followers | friends
     P = p; D = await load(p);
     if (tk !== token) return;
     paint();
