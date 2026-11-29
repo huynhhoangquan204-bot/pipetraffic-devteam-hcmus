@@ -384,12 +384,12 @@ window.Avatar = (function () {
   const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   return {
     ok: x => typeof x === 'string' && x.length < 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x),   // chỉ nhận data URL ảnh
-    html(u, cls) {   // u = { id, name, avatar }; cls = 'sm' | 'lg'. Có id thì bấm vào avatar sẽ mở trang cá nhân; người đang online có chấm xanh
+    html(u, cls, noDot) {   // u = { id, name, avatar }; cls = 'sm' | 'lg'. Có id thì bấm vào avatar sẽ mở trang cá nhân; người đang online có chấm xanh
       u = u || {}; const name = String(u.name || '?').trim() || '?', uid = u.id ? ' data-uid="' + esc(u.id) + '"' : '';
       let h;
       if (this.ok(u.avatar)) h = '<img class="av ' + (cls || '') + '" src="' + u.avatar + '" alt="' + esc(name) + '"' + uid + '>';
       else { const c = COL[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COL.length]; h = '<span class="av ' + (cls || '') + '" style="background:' + c + '" aria-label="' + esc(name) + '"' + uid + '>' + esc(name.charAt(0).toUpperCase()) + '</span>'; }
-      return u.id && window.Presence && Presence.is(u.id) ? this.dot(h) : h;
+      return !noDot && u.id && window.Presence && Presence.is(u.id) ? this.dot(h) : h;
     },
     dot: h => '<span class="avw">' + h + '<i class="av-dot" title="Đang online"></i></span>',
     admin(cls, noDot) { const h = '<img class="av ' + (cls || '') + '" src="' + (this.adminImg || 'logo.jpg') + '" alt="Admin" data-uid="admin" onerror="this.onerror=null;this.src=\'https://i.postimg.cc/tgyk09xn/logo2.jpg\'">'; return !noDot && window.Presence && Presence.is('admin') ? this.dot(h) : h; },
