@@ -193,15 +193,34 @@
 @media(prefers-reduced-motion:reduce){.vs-box .vs-body{transition:none}}`;
     document.head.appendChild(css);
     const save = box => { try { localStorage.setItem('pt_vs', JSON.stringify({ hidden: box.dataset.hidden === '1', big: box.dataset.big === '1' })); } catch (x) { /* bỏ qua */ } };
+    // Tên video dùng làm nhãn nút mở/đóng kịch bản: ưu tiên data-vs-title, không có thì lấy tiêu đề gần nhất bên ngoài khung kịch bản
+    const vTitle = box => {
+      if (box.dataset.vsTitle) return box.dataset.vsTitle;
+      let n = box;
+      for (let i = 0; i < 6 && n && n.parentElement; i++) {
+        n = n.parentElement;
+        const h = [...n.querySelectorAll('h1,h2,h3,h4')].find(x => !x.closest('.vs-box,[data-vs]') && x.textContent.trim());
+        if (h) return h.textContent.trim().slice(0, 80);
+      }
+      return '';
+    };
+    const paintBox = box => {
+      const hid = box.dataset.hidden === '1', hd = box.querySelector('[data-vs-act="hide"]'), t = vTitle(box);
+      if (hd) { const txt = t || (hid ? 'Hiện kịch bản' : 'Tắt kịch bản'); if (hd.textContent !== txt) hd.textContent = txt; hd.setAttribute('aria-expanded', String(!hid)); }   // chỉ ghi khi đổi, tránh vòng lặp MutationObserver
+    };
+    const paintAll = () => document.querySelectorAll('.vs-box,[data-vs]').forEach(b => { if (!b._vs) { b._vs = 1; if (!b.hasAttribute('data-vs')) b.setAttribute('data-vs', ''); } paintBox(b); });
+    let rafV = 0; new MutationObserver(() => { if (!rafV) rafV = requestAnimationFrame(() => { rafV = 0; paintAll(); }); }).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', paintAll);
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-vs-act]'); if (!b) return;
-      const box = b.closest('[data-vs]'); if (!box) return;
+      const box = b.closest('[data-vs],.vs-box'); if (!box) return;
+      e.preventDefault(); e.stopPropagation();   // tránh <details>/<summary> hoặc liên kết bao ngoài chặn việc mở
       if (b.dataset.vsAct === 'size') box.dataset.big = box.dataset.big === '1' ? '0' : '1';
       else box.dataset.hidden = box.dataset.hidden === '1' ? '0' : '1';
       const big = box.dataset.big === '1', hid = box.dataset.hidden === '1';
       const sz = box.querySelector('[data-vs-act="size"]'), hd = box.querySelector('[data-vs-act="hide"]');
       if (sz) { sz.textContent = big ? 'Thu hẹp' : 'Mở rộng'; sz.setAttribute('aria-expanded', String(big)); }
-      if (hd) { hd.textContent = hid ? 'Hiện kịch bản' : 'Tắt kịch bản'; hd.setAttribute('aria-expanded', String(!hid)); }
+      paintBox(box);
       save(box);
     });
   })();
