@@ -75,7 +75,7 @@
       if (!hav || !nm || !sb) return;
       if (tab === 'ai') { hav.innerHTML = Avatar.ai('') + '<i class="dot"></i>'; nm.textContent = 'Trợ lý ảo Pipe Traffic'; sb.textContent = 'Luôn sẵn sàng trả lời'; return; }
       const last = [...(msgs || [])].reverse().find(m => m.from === 'admin' && !m.recalled);
-      hav.innerHTML = Avatar.admin(''); nm.textContent = 'Admin Pipe Traffic';
+      hav.innerHTML = Avatar.admin('', true) + (window.Presence && Presence.is('admin') ? '<i class="dot"></i>' : ''); nm.textContent = 'Admin Pipe Traffic';
       sb.textContent = last ? 'Admin trả lời ' + rel(last.ts) : 'Nhắn cho admin, bạn sẽ được phản hồi sớm nhất';
     }
   };
