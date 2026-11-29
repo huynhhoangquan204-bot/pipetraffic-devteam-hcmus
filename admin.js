@@ -455,7 +455,7 @@ async function comments() {
 async function messages() {
   app.innerHTML = '<h1>Tin nhắn</h1><p class="sub">Tin mới hiện ngay, không cần tải lại. Cuộc trò chuyện đang chờ bạn trả lời được đánh dấu.</p><div id="mbox"><div class="loading">Đang tải…</div></div>';
   let last = [], built = null; const U = {};
-  const myCtx = { uid: () => (Store.uid && Store.uid()) || 'admin', th: id => (last.find(m => m.id === id) || {}).uid, find: id => last.find(m => m.id === id), redraw: () => draw() };
+  const myCtx = { uid: () => (Store.uid && Store.uid()) || 'admin', th: id => (last.find(m => m.id === id) || {}).uid, find: id => last.find(m => m.id === id), redraw: () => draw(), targets: () => Object.values(U).filter(u => u && u.id).map(u => ({ id: u.id, name: u.name || 'Người dùng', send: m => Msgx.put('messages', { uid: u.id, userName: u.name || '', from: 'admin', text: m.text, ...(m.media && m.media.length ? { media: m.media } : {}), fwd: true, projectId: '', projectName: '' }) })) };
   Msgx.ctx = myCtx;
   $('#mbox').addEventListener('click', () => { Msgx.ctx = myCtx; }, true);   // popup chat của admin cũng dùng Msgx: gán lại khi bấm để không bị ghi đè
   try { (await Store.list('users')).forEach(u => { U[u.id] = u; }); } catch (e) {}   // để hiện avatar người dùng
