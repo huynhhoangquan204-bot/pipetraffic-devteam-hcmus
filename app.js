@@ -6,9 +6,9 @@ const wrap = h => { app.innerHTML = `<div class="pt-app max-w-5xl mx-auto px-4 p
 const badge = s => `<span class="tag ${s === 'Hoàn thành' ? 'done' : s === 'Đang làm' ? 'run' : ''}">${esc(s)}</span>`;
 let me = Store.me();
 
-/* --- Dự án bị admin đánh gậy: không đăng công khai (chủ dự án và admin vẫn thấy). Lọc ngay ở Store nên mọi trang (trang chủ, tìm kiếm, trang cá nhân...) đều tuân theo --- */
+/* --- Dự án bị admin đánh gậy: không hiển thị với ai (kể cả chủ dự án; chủ dự án chỉ thấy thông báo + nút Khiếu nại ở trang cá nhân). Lọc ngay ở Store nên mọi trang (trang chủ, tìm kiếm, trang cá nhân...) đều tuân theo --- */
 const isAdminSess = () => { try { return sessionStorage.getItem('pt_admin') === '1'; } catch (x) { return false; } };
-const strikeSeen = p => !p || !p.strike || isAdminSess() || (!!me && p.ownerUid === me.id);
+const strikeSeen = p => !p || !p.strike || isAdminSess();
 (function () {
   const rawList = Store.list, rawListen = Store.listen; Store.listRaw = rawList;
   Store.list = async function (col, opt) { const r = await rawList.call(this, col, opt); return col === 'projects' ? r.filter(strikeSeen) : r; };
@@ -97,12 +97,12 @@ const PCACHE = {};
 function ycard(p, st, byId) {   // thẻ dự án kiểu YouTube: ảnh 16:9, avatar + tên chủ dự án, lượt thích, bình luận, thời gian + menu ⋯
   st = st || { likes: {}, cmt: {}, profs: {} }; PCACHE[p.id] = p;
   const owner = p.ownerUid ? (st.profs[p.ownerUid] || { id: p.ownerUid, name: p.ownerName || p.owner || '?' }) : null;
-  const avr = owner ? Avatar.html({ ...owner, id: p.ownerUid }, 'sm') : Avatar.admin('sm'), av = owner ? `<a class="yc-avl" href="#/u/${esc(p.ownerUid)}" aria-label="Trang cá nhân" style="display:flex;flex:none">${avr}</a>` : avr, by = owner ? (owner.pageName || owner.name) : (p.owner || 'Pipe Traffic');
+  const avr = owner ? Avatar.html({ ...owner, id: p.ownerUid }, 'sm') : Avatar.admin('sm'), av = `<a class="yc-avl" href="#/u/${owner ? esc(p.ownerUid) : 'admin'}" aria-label="Trang cá nhân" style="display:flex;flex:none;position:relative">${avr}</a>`, by = owner ? (owner.pageName || owner.name) : (p.owner || 'Pipe Traffic');
   const par = p.kind === 'sub' && p.parentId && byId && byId[p.parentId] ? ' · thuộc ' + esc(byId[p.parentId].name) : '';
   const th = imgOkP(p) ? `<img src="${p.bgImg}" alt="${esc(p.name)}" loading="lazy">` : `<span class="yc-ph">${esc(String(p.name || '?').trim().charAt(0).toUpperCase())}</span>`;
   const n = Math.min(100, Math.max(0, +p.progress || 0));
   return `<div class="yc yc-w" data-pid="${esc(p.id)}"><a class="yc-a" href="#/p/${esc(p.id)}" style="display:block;color:inherit;text-decoration:none"><div class="yc-th">${th}<span class="yc-k">${p.kind === 'sub' ? 'Phụ' : 'Chính'}</span>${p.strike ? '<span class="yc-strike">Bị gỡ</span>' : ''}<span class="yc-pct">${n}%</span><div class="yc-bar"><i style="width:${n}%"></i></div></div></a>
-    <div class="yc-meta">${av}<a class="yc-tx" href="#/p/${esc(p.id)}" style="color:inherit;text-decoration:none"><b class="yc-t">${esc(p.name)}</b><span class="yc-o">${esc(by)}${par}</span><span class="yc-s">♥ ${st.likes[p.id] || 0} · 💬 ${st.cmt[p.id] || 0} · ${esc(ago(p.ts))} · ${esc(p.status || '')}</span></a>
+    <div class="yc-meta">${av}<a class="yc-tx" data-autotr href="#/p/${esc(p.id)}" style="color:inherit;text-decoration:none"><b class="yc-t">${esc(p.name)}</b><span class="yc-o"><span data-no-i18n>${esc(by)}</span>${par}</span><span class="yc-s">♥ ${st.likes[p.id] || 0} · 💬 ${st.cmt[p.id] || 0} · ${esc(ago(p.ts))} · ${esc(p.status || '')}</span></a>
     <button type="button" class="yc-more" data-more="${esc(p.id)}" aria-label="Tuỳ chọn bài viết" aria-haspopup="true">⋯</button></div></div>`;
 }
 /* --- Đánh dấu bài viết (lưu trên thiết bị này, theo từng tài khoản) --- */
@@ -111,6 +111,12 @@ const BM = {
   list() { try { return JSON.parse(localStorage.getItem(this.key()) || '[]'); } catch (e) { return []; } },
   has(id) { return this.list().includes(id); },
   toggle(id) { const l = this.list(), on = !l.includes(id), nl = on ? [id, ...l] : l.filter(x => x !== id); try { localStorage.setItem(this.key(), JSON.stringify(nl.slice(0, 200))); } catch (e) { /* bỏ qua */ } return on; }
+};
+const HIDE = {
+  key: () => 'pt_hide_' + (me ? me.id : 'guest'),
+  list() { try { return JSON.parse(localStorage.getItem(this.key()) || '[]'); } catch (e) { return []; } },
+  has(id) { return this.list().includes(id); },
+  add(id) { const l = this.list(); if (!l.includes(id)) { l.unshift(id); try { localStorage.setItem(this.key(), JSON.stringify(l.slice(0, 300))); } catch (e) { /* bỏ qua */ } } }
 };
 const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
 (function postMenus() {
@@ -121,17 +127,12 @@ const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
   function openMenu(btn) {
     const id = btn.dataset.more, p = PCACHE[id]; if (!p) return;
     if (!menu.hidden && menu.dataset.id === id) { close(); return; }
-    const u = encodeURIComponent(shareUrl(id)), t = encodeURIComponent(p.name || 'Pipe Traffic'), saved = BM.has(id), mine = !!me && p.ownerUid === me.id;
+    const saved = BM.has(id);
     menu.dataset.id = id;
     menu.innerHTML = `<button type="button" data-mi="share"><i class="fa-solid fa-share-nodes"></i> Chia sẻ</button>
       <button type="button" data-mi="save"><i class="fa-${saved ? 'solid' : 'regular'} fa-bookmark"></i> ${saved ? 'Bỏ đánh dấu' : 'Đánh dấu'}</button>
-      ${mine ? '<button type="button" data-mi="edit"><i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa bài viết</button>' : ''}<hr><small>Chia sẻ lên</small>
-      <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${u}"><i class="fa-brands fa-facebook"></i> Facebook</a>
-      <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=${u}&text=${t}"><i class="fa-brands fa-x-twitter"></i> X (Twitter)</a>
-      <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${u}&text=${t}"><i class="fa-brands fa-telegram"></i> Telegram</a>
-      <a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${u}"><i class="fa-brands fa-linkedin"></i> LinkedIn</a>
-      <a href="mailto:?subject=${t}&body=${u}"><i class="fa-solid fa-envelope"></i> Email</a>
-      <button type="button" data-mi="copy"><i class="fa-solid fa-link"></i> Sao chép liên kết</button>`;
+      <button type="button" data-mi="copy"><i class="fa-solid fa-link"></i> Sao chép liên kết</button>
+      <button type="button" data-mi="hide"><i class="fa-solid fa-eye-slash"></i> Không quan tâm</button>`;
     menu.hidden = false; place(menu, btn.getBoundingClientRect(), 250);
   }
   document.addEventListener('click', async e => {
@@ -143,7 +144,7 @@ const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
       if (k === 'copy') { try { await navigator.clipboard.writeText(shareUrl(id)); toast('Đã sao chép liên kết'); } catch (x) { prompt('Sao chép liên kết:', shareUrl(id)); } }
       else if (k === 'share') { if (navigator.share) { try { await navigator.share({ title: p.name, text: p.name, url: shareUrl(id) }); } catch (x) { /* người dùng huỷ */ } } else { try { await navigator.clipboard.writeText(shareUrl(id)); toast('Đã sao chép liên kết để chia sẻ'); } catch (x) { prompt('Sao chép liên kết:', shareUrl(id)); } } }
       else if (k === 'save') { toast(BM.toggle(id) ? 'Đã đánh dấu bài viết' : 'Đã bỏ đánh dấu'); if (location.hash === '#/saved') route(); }
-      else if (k === 'edit') Social.editProject(id);
+      else if (k === 'hide') { HIDE.add(id); document.querySelectorAll('.yc-w').forEach(c => { if (c.dataset.pid === id) c.remove(); }); toast('Đã ẩn bài viết này khỏi danh sách của bạn'); }
       return;
     }
     if (!e.target.closest('#ycMenu')) close();
@@ -157,14 +158,20 @@ const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
   const stripUnsend = () => { rafU = 0; document.querySelectorAll('.yc-menu button, .yc-menu a').forEach(b => { if (/^\s*(↩\s*)?(thu hồi|unsend)/i.test(b.textContent)) b.remove(); }); };
   new MutationObserver(() => { if (!rafU) rafU = requestAnimationFrame(stripUnsend); }).observe(document.body, { childList: true, subtree: true });
 
-  /* --- Rê chuột vào thumbnail: ảnh bìa mờ dần sang ảnh chụp màn hình bên trong dự án (lấy từ ảnh trong các cập nhật tuần), nhiều ảnh thì lần lượt chuyển --- */
-  const updc = { t: 0, v: [] }, shotsC = {}, hov = new WeakMap();
-  async function shotsOf(p) {
-    const c = shotsC[p.id]; if (c && Date.now() - c.t < 60000) return c.v;
+  /* --- Rê chuột vào thumbnail: ảnh bìa mờ dần sang "ảnh chụp" trang bên trong dự án (dựng lại giao diện trang dự án thu nhỏ: tổng quan, các tab, cập nhật tuần). Không lấy ảnh trong dự án. --- */
+  const updc = { t: 0, v: [] }, hov = new WeakMap();
+  const T2 = (a, b) => (window.I18N ? I18N.t(a, b) : a), TV = x => (window.I18N && I18N.lang() === 'en' ? I18N.tr(x) : x);
+  const clip = (t, n) => { t = String(t || '').trim(); return esc(t.length > n ? t.slice(0, n) + '…' : t); };
+  async function snapFrames(p) {
     if (Date.now() - updc.t > 30000) { updc.v = await Store.list('updates').catch(() => []); updc.t = Date.now(); }
-    const out = [];
-    updc.v.filter(u => u.projectId === p.id).sort((x, y) => (y.ts || 0) - (x.ts || 0)).forEach(u => Media.list(u).forEach(m => { if (m.t === 'img' && m.src !== p.bgImg && out.length < 5 && /^(https?:|data:image)/.test(m.src)) out.push(m.src); }));
-    shotsC[p.id] = { t: Date.now(), v: out }; return out;
+    const ups = updc.v.filter(u => u.projectId === p.id).sort((x, y) => (y.ts || 0) - (x.ts || 0)), n = Math.min(100, Math.max(0, +p.progress || 0));
+    const top = `<div class="mn-top"><i></i><b>PIPE TRAFFIC</b><span>${esc(T2('Tất cả dự án', 'All projects'))}</span></div>`;
+    const f1 = `<div class="mini">${top}<div class="mn-body"><div class="mn-h"><b>${clip(p.name, 48)}</b><em>${esc(p.kind === 'sub' ? T2('Dự án phụ', 'Sub-project') : T2('Dự án chính', 'Main project'))}</em><em>${esc(TV(p.status || ''))}</em></div>
+      <div class="mn-prog"><i style="width:${n}%"></i></div><small>${n}% ${esc(T2('hoàn thành', 'complete'))}</small><p>${p.desc ? clip(p.desc, 170) : '<i>' + esc(T2('Chưa có mô tả.', 'No description yet.')) + '</i>'}</p>
+      <div class="mn-tabs">${TABS.map((t, i) => `<span${i === 0 ? ' class="on"' : ''}>${esc(TV(t[1]))}</span>`).join('')}</div></div></div>`;
+    const list = ups.slice(0, 3).map(u => `<div class="mn-up"><em>${clip(u.week, 20)}</em><b>${clip(u.title, 44)}</b><p>${clip(u.content, 90)}</p></div>`).join('') || `<p class="mn-none">${esc(T2('Chưa có cập nhật.', 'No updates yet.'))}</p>`;
+    const f2 = `<div class="mini">${top}<div class="mn-body"><div class="mn-h"><b>${esc(T2('Cập nhật theo tuần', 'Weekly updates'))}</b></div>${list}</div></div>`;
+    return [f1, f2];
   }
   document.addEventListener('mouseover', e => {
     if (!window.matchMedia || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
@@ -172,26 +179,28 @@ const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
     const p = PCACHE[th.closest('.yc-w').dataset.pid]; if (!p) return;
     const st = { on: true, i: 0, tm: 0, iv: 0 }; hov.set(th, st);
     st.tm = setTimeout(async () => {
-      const list = await shotsOf(p); if (!st.on || !list.length) return;
+      const frames = await snapFrames(p); if (!st.on) return;
       let box = th.querySelector('.yc-shots');
-      if (!box) { box = document.createElement('div'); box.className = 'yc-shots'; box.innerHTML = list.map(x => `<img src="${esc(x)}" alt="" loading="lazy">`).join(''); th.insertBefore(box, th.firstChild); }
-      const imgs = [...box.children], show = i => { imgs.forEach((x, k) => x.classList.toggle('on', k === i)); box.classList.add('on'); };
+      if (!box) { box = document.createElement('div'); box.className = 'yc-shots'; box.innerHTML = frames.join(''); th.insertBefore(box, th.firstChild); }
+      box.style.setProperty('--k', (th.clientWidth || 320) / 640);
+      const fr = [...box.children], show = i => { fr.forEach((x, k) => x.classList.toggle('on', k === i)); box.classList.add('on'); };
       st.i = 0; requestAnimationFrame(() => show(0));
-      if (imgs.length > 1) st.iv = setInterval(() => { st.i = (st.i + 1) % imgs.length; show(st.i); }, 1500);
+      st.iv = setInterval(() => { st.i = (st.i + 1) % fr.length; show(st.i); }, 1700);
     }, 200);
   });
   document.addEventListener('mouseout', e => {
     const th = e.target.closest('.yc-w .yc-th'); if (!th || th.contains(e.relatedTarget)) return;
     const st = hov.get(th); if (!st) return; st.on = false; clearTimeout(st.tm); clearInterval(st.iv);
-    const box = th.querySelector('.yc-shots'); if (box) { box.classList.remove('on'); box.querySelectorAll('.on').forEach(x => x.classList.remove('on')); }
+    const box = th.querySelector('.yc-shots'); if (box) { box.classList.remove('on'); box.querySelectorAll('.on').forEach(x => x.classList.remove('on')); box.remove(); }
   });
 })();
 async function saved() {
   const [ps, st] = await Promise.all([Store.list('projects'), projStats().catch(() => null)]);
   const S = st || { likes: {}, cmt: {}, profs: {} }, byId = Object.fromEntries(ps.map(p => [p.id, p]));
-  const list = BM.list().map(id => byId[id]).filter(Boolean);
+  const items = BM.list().map(id => byId[id] ? ycard(byId[id], S, byId) : `<div class="yc yc-gone"><div class="yc-th"><span class="yc-ph" style="font-size:1.1rem;text-align:center;padding:0 12px">Bài đăng không còn nữa</span></div><div class="yc-meta"><div class="yc-tx"><b class="yc-t">Bài đăng không còn nữa</b><button type="button" class="yc-rm" data-bm-rm="${esc(id)}">Bỏ đánh dấu</button></div></div></div>`);
   wrap(`<h1>Đã đánh dấu</h1><p class="sub">Các dự án bạn đã đánh dấu bằng nút ⋯ trên bài viết (lưu trên thiết bị này).</p>`
-    + (list.length ? `<div class="yt-grid">${list.map(p => ycard(p, S, byId)).join('')}</div>` : '<p class="muted">Bạn chưa đánh dấu dự án nào.</p>'));
+    + (items.length ? `<div class="yt-grid">${items.join('')}</div>` : '<p class="muted">Bạn chưa đánh dấu dự án nào.</p>'));
+  document.querySelectorAll('[data-bm-rm]').forEach(b => b.onclick = () => { BM.toggle(b.dataset.bmRm); saved(); });
 }
 /* Trang chủ Pipe Traffic: TẤT CẢ dự án (của nhóm và của mọi người dùng) như YouTube. Lọc Dự án chính / phụ, tìm kiếm, sắp xếp theo gần nhất / lượt thích / bình luận */
 async function home() {
@@ -210,7 +219,7 @@ async function home() {
     const ownerOf = p => p.ownerUid ? ((S.profs[p.ownerUid] || {}).pageName || (S.profs[p.ownerUid] || {}).name || p.ownerName || '') : (p.owner || '');
     const draw = () => {
       const terms = Search.termsOf(q);
-      const list = ps.filter(p => (!kind || (kind === 'sub') === (p.kind === 'sub')) && (!terms.length || terms.every(t => Search.fold([p.name, p.desc, ownerOf(p)].join(' ')).includes(t))));
+      const list = ps.filter(p => !HIDE.has(p.id) && (!kind || (kind === 'sub') === (p.kind === 'sub')) && (!terms.length || terms.every(t => Search.fold([p.name, p.desc, ownerOf(p)].join(' ')).includes(t))));
       list.sort((a, b) => sort === 'likes' ? (S.likes[b.id] || 0) - (S.likes[a.id] || 0) || (b.ts || 0) - (a.ts || 0)
         : sort === 'cmt' ? (S.cmt[b.id] || 0) - (S.cmt[a.id] || 0) || (b.ts || 0) - (a.ts || 0) : (b.ts || 0) - (a.ts || 0));
       box.innerHTML = (Store.mode === 'demo' ? '<div class="banner">Chế độ thử: tài khoản, dự án và tin nhắn chỉ lưu trên trình duyệt này. Điền Firebase trong config.js để dùng chung (xem README).</div>' : '')
@@ -247,12 +256,20 @@ async function project(id) {
   const p = ps.find(x => x.id === id);
   if (!p) {
     let gone = null; try { gone = (await Store.listRaw('projects')).find(x => x.id === id); } catch (e) { /* bỏ qua */ }
-    wrap(gone && gone.strike ? '<a href="#/" class="plink">&larr; Tất cả dự án</a><div class="card strike-note"><b>Dự án này đang bị gỡ khỏi chế độ công khai.</b></div>' : '<p>Không tìm thấy dự án. <a class="plink" href="#/">Quay lại</a></p>'); return;
+    if (gone && gone.strike) {   // bài bị đánh gậy: ai cũng chỉ thấy "không còn nữa"; riêng chủ bài thấy lý do + nút Khiếu nại
+      const mineG = !!me && gone.ownerUid === me.id;
+      wrap('<a href="#/" class="plink">&larr; Tất cả dự án</a>' + (mineG
+        ? `<div class="so-strike" style="margin-top:14px"><div><b>Bài đăng “${esc(gone.name)}” đã bị đánh gậy và không còn hiển thị công khai.</b><br>Lý do: ${esc(gone.strike.reason || '')}${gone.appeal ? `<br><small>Bạn đã khiếu nại: ${esc(gone.appeal.reason)}</small>` : ''}</div>${gone.appeal ? '<span class="so-appealed">Đã khiếu nại</span>' : '<button type="button" class="btn sm" id="pjAppeal">Khiếu nại</button>'}</div>`
+        : '<div class="card strike-note"><b>Bài đăng không còn nữa.</b></div>'));
+      const ab = $('#pjAppeal'); if (ab) ab.onclick = async () => { if (await Social.appeal(gone.id)) project(id); };
+      return;
+    }
+    wrap('<p>Không tìm thấy dự án. <a class="plink" href="#/">Quay lại</a></p>'); return;
   }
   const all = ups.filter(u => u.projectId === id).reverse(), S = st || { likes: {}, mine: new Set(), cmt: {}, profs: {} };
   const mineP = !!me && !!p.ownerUid && p.ownerUid === me.id;
   const ow = p.ownerUid ? (S.profs[p.ownerUid] || { id: p.ownerUid, name: p.ownerName || p.owner || '?' }) : null;
-  const ownerHtml = ow ? `<a class="plink" href="#/u/${esc(p.ownerUid)}">${esc(ow.pageName || ow.name)}</a>` : esc(p.owner);
+  const ownerHtml = ow ? `<a class="plink" data-no-i18n href="#/u/${esc(p.ownerUid)}">${esc(ow.pageName || ow.name)}</a>` : `<a class="plink" data-no-i18n href="#/u/admin">${esc(p.owner || 'Admin')}</a>`;
   let liked = S.mine && S.mine.has(id), nLike = S.likes[id] || 0;
   const likeHtml = () => `<i class="fa-${liked ? 'solid' : 'regular'} fa-heart"></i> <span>${nLike}</span>`;
   const tl = (list, ts) => {
@@ -261,7 +278,7 @@ async function project(id) {
   };
   wrap(`<a href="#/" class="plink">&larr; Tất cả dự án</a>
   <div class="row" style="margin-top:12px"><h1>${esc(p.name)}</h1>${badge(p.status)} <span class="tag">${p.kind === 'sub' ? 'Dự án phụ' : 'Dự án chính'}</span></div>
-  ${p.strike ? `<div class="strike-note"><b>Dự án đang bị gỡ khỏi chế độ công khai.</b> Lý do từ quản trị viên: ${esc(p.strike.reason || '')}</div>` : ''}
+  ${p.strike ? `<div class="strike-note"><b>Dự án đang bị gỡ khỏi chế độ công khai (chỉ admin thấy).</b> Lý do: ${esc(p.strike.reason || '')}</div>` : ''}
   ${imgOkP(p) ? `<img class="pcover pcover-hero" src="${p.bgImg}" alt="${esc(p.name)}">` : ''}
   <p class="sub">${esc(p.desc)}<br>Chủ dự án: ${ownerHtml}${mineP ? ' · <a class="plink" href="#" id="pjEdit">Chỉnh sửa bài viết</a>' : ''}</p>
   <div class="row" style="justify-content:flex-start;gap:10px;margin:0 0 12px"><button type="button" class="lk-btn${liked ? ' on' : ''}" id="pjLike" aria-pressed="${liked}" aria-label="Thích dự án">${likeHtml()}</button><small class="muted">💬 ${S.cmt[id] || 0} bình luận</small></div>
@@ -336,7 +353,8 @@ async function project(id) {
       h = (t.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">${Content.team(t)}</div>` : '')
         + (r.length ? `<div class="card" style="margin-top:18px"><h2>Nguyên tắc</h2>${r.map(x => `<p><b>${esc(x.title)}</b>${x.text ? '<br>' + rich(x.text) : ''}</p>`).join('')}</div>` : '') || empty;
     }
-    else if (k === 'problems') { const d = D1('problems'); h = d ? `<div class="card"><h2>${esc(d.title || '')}</h2>${d.problem && d.problem.length ? '<h3>Bài toán</h3>' + paras(d.problem) : ''}${d.solution && d.solution.length ? '<h3>Giải pháp</h3>' + paras(d.solution) : ''}</div>` : empty; }
+    else if (k === 'problems') { const d = D1('problems'); const im = a => (Array.isArray(a) && a.length) ? Media.html(a.filter(x => /^data:image\//.test(x) || /^https?:\/\//.test(x)).slice(0, 3).map(x => ({ t: 'img', src: x, name: '' }))) : '';
+      h = d ? `<div class="card"><h2>${esc(d.title || '')}</h2>${(d.problem && d.problem.length) || (d.problemImgs || []).length ? '<h3>Bài toán</h3>' + paras(d.problem) + im(d.problemImgs) : ''}${(d.solution && d.solution.length) || (d.solutionImgs || []).length ? '<h3>Giải pháp</h3>' + paras(d.solution) + im(d.solutionImgs) : ''}</div>` : empty; }
     else if (k === 'faq') {
       const rv = L('reviews'), fq = L('faq');
       h = (rv.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-6">${Content.reviews(rv)}</div>` : '') + (fq.length ? `<div class="space-y-4" style="margin-top:18px">${Content.faq(fq)}</div>` : '') || empty;
@@ -775,6 +793,7 @@ async function route() {
     }
   } catch (e) { wrap('<p class="err">Lỗi tải dữ liệu: ' + esc(e.message) + '</p>'); }
 }
+app.setAttribute('data-autotr', '');   // chữ chưa có trong từ điển (nội dung người dùng / admin đăng) được dịch tự động khi chọn English
 app.innerHTML = '<div class="pt-app pt-32"><div class="loading">Đang tải…</div></div>';
 const hideSplash = () => { const s = $('#splash'); if (s) { s.classList.add('off'); setTimeout(() => s.remove(), 500); } };
 (async () => {
