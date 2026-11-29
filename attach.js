@@ -385,40 +385,27 @@
       const ta = form.querySelector('textarea,input[type=text],input:not([type])'); if (ta) ta.focus();
     },
     clearReply() { this.rp = null; document.querySelectorAll('.rp-bar').forEach(x => x.remove()); },
-    fwd(mid) {                                          // chuyển tiếp: sang người khác (nếu trang cho phép) hoặc vào "Tin nhắn của tôi"
+    fwd(mid) {                                          // chuyển tiếp tin sang cuộc trò chuyện với người khác
       const c = this.ctx || {}, m = c.find && c.find(mid); if (!m || m.recalled) return;
-      const tg = (c.targets && c.targets()) || [], me = (c.uid && c.uid()) || 'guest', KEY = 'pt_saved_' + me;
-      const getSaved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (x) { return []; } };
+      const tg = (c.targets && c.targets()) || [];
+      if (!tg.length) return say('Chưa có người nhận để chuyển tiếp.');
       const old = document.getElementById('fwOv'); if (old) old.remove();
       const ov = document.createElement('div'); ov.id = 'fwOv'; ov.className = 'me-ov';
       const prev = (Attach.isPh(m.text) || !m.text) ? '[Tệp đính kèm]' : String(m.text).slice(0, 120);
       const rows = f => tg.filter(t => !f || String(t.name || '').toLowerCase().includes(f)).slice(0, 60).map(t => `<button type="button" class="fw-row" data-fwto="${e(t.id)}">${e(t.name || 'Người dùng')}</button>`).join('') || '<p class="fw-none">Không có người nhận phù hợp.</p>';
       ov.innerHTML = `<div class="me-card" role="dialog" aria-label="Chuyển tiếp tin nhắn"><h4>Chuyển tiếp tin nhắn</h4><div class="rp-q"><span>${e(prev)}</span></div>
-        <button type="button" class="fw-row fw-me" data-fwto="saved">🔖 Tin nhắn của tôi (đã lưu)</button>
-        ${tg.length ? '<input type="search" class="fw-q" placeholder="Tìm người nhận…" autocomplete="off"><div class="fw-list">' + rows('') + '</div>' : ''}
-        <div class="me-act"><button type="button" class="me-no" data-fwsaved>Xem tin đã lưu</button><button type="button" class="me-no" data-fwx>Đóng</button></div></div>`;
+        <input type="search" class="fw-q" placeholder="Tìm người nhận…" autocomplete="off"><div class="fw-list">${rows('')}</div>
+        <div class="me-act"><button type="button" class="me-no" data-fwx>Đóng</button></div></div>`;
       document.body.appendChild(ov);
       const close = () => ov.remove(), q = ov.querySelector('.fw-q');
-      if (q) q.oninput = () => { ov.querySelector('.fw-list').innerHTML = rows(q.value.trim().toLowerCase()); };
+      q.oninput = () => { ov.querySelector('.fw-list').innerHTML = rows(q.value.trim().toLowerCase()); };
       ov.addEventListener('click', async ev => {
         if (ev.target === ov || ev.target.closest('[data-fwx]')) return close();
-        if (ev.target.closest('[data-fwsaved]')) {
-          const l = getSaved();
-          ov.querySelector('.me-card').innerHTML = `<h4>Tin nhắn của tôi</h4><div class="fw-list" style="max-height:50vh">${l.map((x, i) => `<div class="fw-sv"><span>${e(x.text)}<small>${e(new Date(x.ts).toLocaleString('vi-VN'))}</small></span><button type="button" data-fwdel="${i}" aria-label="Xoá">×</button></div>`).join('') || '<p class="fw-none">Chưa lưu tin nào.</p>'}</div><div class="me-act"><button type="button" class="me-no" data-fwx>Đóng</button></div>`;
-          return;
-        }
-        const dl = ev.target.closest('[data-fwdel]'); if (dl) { const l = getSaved(); l.splice(+dl.dataset.fwdel, 1); try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (x) { /* bỏ qua */ } dl.closest('.fw-sv').remove(); return; }
         const b = ev.target.closest('[data-fwto]'); if (!b) return;
         b.disabled = true;
         try {
-          if (b.dataset.fwto === 'saved') {
-            const l = getSaved(); l.push({ text: (Attach.isPh(m.text) || !m.text) ? '[Tệp đính kèm]' : String(m.text).slice(0, 1000), ts: Date.now() }); try { localStorage.setItem(KEY, JSON.stringify(l.slice(-200))); } catch (x) { /* bỏ qua */ }
-            say('Đã lưu vào tin nhắn của bạn');
-          } else {
-            const t = tg.find(x => String(x.id) === b.dataset.fwto); if (!t || !t.send) throw new Error('Không gửi được tới người này');
-            await t.send(m); say('Đã chuyển tiếp tới ' + (t.name || 'người dùng'));
-          }
-          close();
+          const t = tg.find(x => String(x.id) === b.dataset.fwto); if (!t || !t.send) throw new Error('Không gửi được tới người này');
+          await t.send(m); say('Đã chuyển tiếp tới ' + (t.name || 'người dùng')); close();
         } catch (x) { b.disabled = false; say(x.message || 'Chưa chuyển tiếp được'); }
       });
     },
