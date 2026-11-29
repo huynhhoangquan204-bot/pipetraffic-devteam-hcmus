@@ -3464,3 +3464,17 @@ nav.glass-card .sr-nav{min-width:0;flex:1 1 120px}
 @media(max-width:760px){.nav-chat .nav-chat-t{display:none}}
 #mobile-menu-btn{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0!important}
 #mobile-menu.side-drawer{z-index:55!important;width:min(300px,85vw)!important;height:auto;overscroll-behavior:contain}
+
+/* ===== v22: thanh trên (Đăng nhập / Đăng ký cạnh nút Chat), menu ☰ có Cài đặt ===== */
+#langBtn,#themeBtn,#notifyBtnTop{display:none!important}
+.auth-top{display:flex;align-items:center;gap:8px}
+.at-btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border-radius:99px;background:#0284c7;border:1px solid #0284c7;color:#fff;font-size:.88rem;font-weight:700;white-space:nowrap;text-decoration:none;transition:.15s}
+.at-btn:hover{background:#0369a1}
+.at-btn.ghost{background:#fff;color:#0284c7;border-color:#bae6fd}
+.at-btn.ghost:hover{background:#f0f9ff}
+.at-av{display:inline-flex}
+html[data-theme=dark] .at-btn.ghost{background:#111c31;border-color:#26364f;color:#7dd3fc}
+@media(max-width:760px){.at-btn{height:36px;padding:0 12px;font-size:.8rem}}
+@media(max-width:560px){.auth-top .at-btn.ghost{display:none}}
+.mn-h{margin:14px 0 2px;padding:0 2px;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}
+html[data-theme=dark] #mobile-menu button,html[data-theme=dark] #mobile-menu a{color:#e2e8f0}
