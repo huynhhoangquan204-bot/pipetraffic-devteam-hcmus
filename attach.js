@@ -320,13 +320,23 @@
   };
 
   /* ---------- Cảm xúc + thu hồi tin nhắn ---------- */
-  const KINDS = { haha: '😂', heart: '❤️', sad: '😢' }, KLABEL = { haha: 'Haha', heart: 'Yêu thích', sad: 'Buồn' };
+  /* Danh sách cảm xúc của mỗi người: tối đa 6, thêm cái thứ 7 thì bỏ cái cũ nhất (FIFO), lưu ở localStorage (pt_rx_list).
+     Cảm xúc được lưu thẳng là ký tự emoji; dữ liệu cũ (haha / heart / sad) được đổi sang emoji khi đọc. */
+  const RX_DEF = ['👍', '❤️', '😂', '😮', '😢', '😡'], RX_MAX = 6, LEG = { haha: '😂', heart: '❤️', sad: '😢' };
+  const nk = k => LEG[k] || k;
+  const okK = k => typeof k === 'string' && k.length > 0 && k.length <= 16;
+  const rxList = () => { try { const a = JSON.parse(localStorage.getItem('pt_rx_list')); if (Array.isArray(a) && a.length) return a.filter(okK).slice(-RX_MAX); } catch (x) { /* dùng mặc định */ } return RX_DEF.slice(); };
+  const rxPush = k => { const a = rxList(); if (a.includes(k)) return; a.push(k); while (a.length > RX_MAX) a.shift(); try { localStorage.setItem('pt_rx_list', JSON.stringify(a)); } catch (x) { /* bỏ qua */ } };
+  const rxGroup = list => { const g = new Map(); (list || []).forEach(r => { const k = nk(r.k); if (!g.has(k)) g.set(k, []); g.get(k).push(r); }); return g; };
+  const rawPut = (window.Store && Store.put) ? Store.put.bind(Store) : null;
   const isAi = id => String(id).indexOf('ai:') === 0;
   const Msgx = window.Msgx = {
-    ctx: null,                                          // { uid(), th(mid), find(mid), redraw(), ai:{react(i,k), recall(i)} } do trang đặt
+    ctx: null,                                          // { uid(), th(mid), find(mid), redraw(), targets()?, ai:{react(i,k)} } do trang đặt
+    rp: null,                                           // tin đang được trả lời { id, name, text }
+    put: (col, o) => rawPut(col, o),                    // ghi không kèm trích dẫn trả lời (dùng cho chuyển tiếp)
     reacts: {},                                         // mid -> [{uid,k}]
     setReacts(list) {
-      const m = {}; (list || []).forEach(r => { if (r && r.mid && KINDS[r.k]) (m[r.mid] = m[r.mid] || []).push({ uid: r.uid, k: r.k }); });
+      const m = {}; (list || []).forEach(r => { if (r && r.mid && okK(r.k)) (m[r.mid] = m[r.mid] || []).push({ uid: r.uid, k: nk(r.k) }); });
       this.reacts = m;
     },
     get: mid => Msgx.reacts[mid] || [],
@@ -338,29 +348,79 @@
     // Hàng cảm xúc + nút ☺ dưới bong bóng
     foot(id, list, uid, mine, recalled) {
       if (recalled) return '';
-      const chips = Object.keys(KINDS).map(k => {
-        const c = (list || []).filter(r => r.k === k); if (!c.length) return '';
-        return `<button type="button" class="rx-chip${c.some(r => r.uid === uid) ? ' on' : ''}" data-react="${k}" data-mid="${e(id)}" title="${KLABEL[k]}">${KINDS[k]} ${c.length}</button>`;
-      }).join('');
-      return `<div class="rx-foot">${chips}<button type="button" class="rx-btn" data-rx="${e(id)}" data-mine="${mine ? 1 : 0}" aria-label="Thả cảm xúc${mine ? ' hoặc thu hồi' : ''}" title="Thả cảm xúc${mine ? ' / thu hồi' : ''}">☺</button></div>`;
+      return `<div class="rx-foot">${Msgx.chips(id, list, uid)}<button type="button" class="rx-btn" data-rx="${e(id)}" aria-label="Thả cảm xúc" title="Thả cảm xúc">☺</button></div>`;
     },
-    chips(id, list, uid) {                              // cảm xúc bám mép bong bóng
-      return Object.keys(KINDS).map(k => {
-        const c = (list || []).filter(r => r.k === k); if (!c.length) return '';
-        return `<button type="button" class="rx-chip${c.some(r => r.uid === uid) ? ' on' : ''}" data-react="${k}" data-mid="${e(id)}" title="${KLABEL[k]}">${KINDS[k]}${c.length > 1 ? ' ' + c.length : ''}</button>`;
-      }).join('');
+    chips(id, list, uid) {                              // cảm xúc bám mép bong bóng (gom theo emoji)
+      return [...rxGroup(list)].map(([k, c]) => `<button type="button" class="rx-chip${c.some(r => r.uid === uid) ? ' on' : ''}" data-react="${e(k)}" data-mid="${e(id)}" title="${e(k)}">${e(k)}${c.length > 1 ? ' ' + c.length : ''}</button>`).join('');
     },
-    actbtn(id, mine) {                                  // nút ☺ (thả cảm xúc) + ⋮ (chỉnh sửa / thu hồi, chỉ tin của mình) cạnh bong bóng
-      return `<button type="button" class="rx-btn" data-rx="${e(id)}" data-mine="0" aria-label="Thả cảm xúc" title="Thả cảm xúc">☺</button>`
-        + (mine ? `<button type="button" class="rx-btn rx-more" data-more="${e(id)}" aria-label="Tuỳ chọn tin nhắn" title="Chỉnh sửa / thu hồi"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button>` : '');
+    // Phần đứng trước nội dung bong bóng: "đã chuyển tiếp" + khối tin gốc được trả lời
+    pre(id) {
+      const c = this.ctx || {}, m = c.find && !isAi(id) && c.find(id); if (!m || m.recalled) return '';
+      return (m.fwd ? '<small class="fw-tag">↪ Đã chuyển tiếp</small>' : '') + (m.reply && m.reply.text != null ? `<div class="rp-q"><b>${e(m.reply.name || '')}</b><span>${e(m.reply.text)}</span></div>` : '');
     },
-    more(btn) {                                         // menu ⋮: Chỉnh sửa / Thu hồi
+    actbtn(id, mine) {                                  // nút ☺ (thả cảm xúc) + ⋮ (trả lời / chuyển tiếp / chỉnh sửa)
+      return `<button type="button" class="rx-btn" data-rx="${e(id)}" aria-label="Thả cảm xúc" title="Thả cảm xúc">☺</button>`
+        + (isAi(id) ? '' : `<button type="button" class="rx-btn rx-more" data-more="${e(id)}" data-mine="${mine ? 1 : 0}" aria-label="Tuỳ chọn tin nhắn" title="Tuỳ chọn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button>`);
+    },
+    more(btn) {                                         // menu ⋮: Trả lời / Chuyển tiếp / Chỉnh sửa (tin của mình)
       if (toggled(btn)) return;
-      const mid = btn.dataset.more, c = this.ctx || {}, m = !isAi(mid) && c.find && c.find(mid);
-      const canEdit = !!m && !m.recalled && !(m.media && m.media.length && Attach.isPh(m.text));
+      const mid = btn.dataset.more, c = this.ctx || {}, m = !isAi(mid) && c.find && c.find(mid); if (!m || m.recalled) return;
+      const canEdit = btn.dataset.mine === '1' && !(m.media && m.media.length && Attach.isPh(m.text));
       const p = document.createElement('div'); p.id = 'msgMenu'; p.setAttribute('role', 'menu');
-      p.innerHTML = (canEdit ? `<button type="button" data-edit="${e(mid)}" role="menuitem">✏️ Chỉnh sửa</button>` : '') + `<button type="button" class="mm-del" data-recall="${e(mid)}" role="menuitem">↩ Thu hồi</button>`;
+      p.innerHTML = `<button type="button" data-reply="${e(mid)}" role="menuitem">💬 Trả lời</button><button type="button" data-fwd="${e(mid)}" role="menuitem">↪ Chuyển tiếp</button>`
+        + (canEdit ? `<button type="button" data-edit="${e(mid)}" role="menuitem">✏️ Chỉnh sửa</button>` : '');
       openFloat(p, btn);
+    },
+    reply(mid, an) {                                    // trích dẫn tin xuống khung nhập
+      const c = this.ctx || {}, m = c.find && c.find(mid); if (!m || m.recalled) return;
+      const raw = String(m.text || ''), txt = (Attach.isPh(raw) || !raw) ? '[Tệp đính kèm]' : raw;
+      this.rp = { id: m.id, name: m.from === 'admin' ? 'Admin' : (m.userName || 'Người dùng'), text: txt.slice(0, 120) };
+      let n = an; while (n && !(n.querySelector && n.querySelector('form.ms-form,form.ac-form'))) n = n.parentElement;
+      const form = n && n.querySelector('form.ms-form,form.ac-form'); if (!form) { this.rp = null; return say('Không tìm thấy khung nhập tin'); }
+      this.clearReply();
+      this.rp = { id: m.id, name: m.from === 'admin' ? 'Admin' : (m.userName || 'Người dùng'), text: txt.slice(0, 120) };
+      const bar = document.createElement('div'); bar.className = 'rp-bar';
+      bar.innerHTML = `<div><b>Đang trả lời ${e(this.rp.name)}</b><span>${e(this.rp.text)}</span></div><button type="button" data-rpx aria-label="Huỷ trả lời">×</button>`;
+      form.parentNode.insertBefore(bar, form);
+      const ta = form.querySelector('textarea,input[type=text],input:not([type])'); if (ta) ta.focus();
+    },
+    clearReply() { this.rp = null; document.querySelectorAll('.rp-bar').forEach(x => x.remove()); },
+    fwd(mid) {                                          // chuyển tiếp: sang người khác (nếu trang cho phép) hoặc vào "Tin nhắn của tôi"
+      const c = this.ctx || {}, m = c.find && c.find(mid); if (!m || m.recalled) return;
+      const tg = (c.targets && c.targets()) || [], me = (c.uid && c.uid()) || 'guest', KEY = 'pt_saved_' + me;
+      const getSaved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (x) { return []; } };
+      const old = document.getElementById('fwOv'); if (old) old.remove();
+      const ov = document.createElement('div'); ov.id = 'fwOv'; ov.className = 'me-ov';
+      const prev = (Attach.isPh(m.text) || !m.text) ? '[Tệp đính kèm]' : String(m.text).slice(0, 120);
+      const rows = f => tg.filter(t => !f || String(t.name || '').toLowerCase().includes(f)).slice(0, 60).map(t => `<button type="button" class="fw-row" data-fwto="${e(t.id)}">${e(t.name || 'Người dùng')}</button>`).join('') || '<p class="fw-none">Không có người nhận phù hợp.</p>';
+      ov.innerHTML = `<div class="me-card" role="dialog" aria-label="Chuyển tiếp tin nhắn"><h4>Chuyển tiếp tin nhắn</h4><div class="rp-q"><span>${e(prev)}</span></div>
+        <button type="button" class="fw-row fw-me" data-fwto="saved">🔖 Tin nhắn của tôi (đã lưu)</button>
+        ${tg.length ? '<input type="search" class="fw-q" placeholder="Tìm người nhận…" autocomplete="off"><div class="fw-list">' + rows('') + '</div>' : ''}
+        <div class="me-act"><button type="button" class="me-no" data-fwsaved>Xem tin đã lưu</button><button type="button" class="me-no" data-fwx>Đóng</button></div></div>`;
+      document.body.appendChild(ov);
+      const close = () => ov.remove(), q = ov.querySelector('.fw-q');
+      if (q) q.oninput = () => { ov.querySelector('.fw-list').innerHTML = rows(q.value.trim().toLowerCase()); };
+      ov.addEventListener('click', async ev => {
+        if (ev.target === ov || ev.target.closest('[data-fwx]')) return close();
+        if (ev.target.closest('[data-fwsaved]')) {
+          const l = getSaved();
+          ov.querySelector('.me-card').innerHTML = `<h4>Tin nhắn của tôi</h4><div class="fw-list" style="max-height:50vh">${l.map((x, i) => `<div class="fw-sv"><span>${e(x.text)}<small>${e(new Date(x.ts).toLocaleString('vi-VN'))}</small></span><button type="button" data-fwdel="${i}" aria-label="Xoá">×</button></div>`).join('') || '<p class="fw-none">Chưa lưu tin nào.</p>'}</div><div class="me-act"><button type="button" class="me-no" data-fwx>Đóng</button></div>`;
+          return;
+        }
+        const dl = ev.target.closest('[data-fwdel]'); if (dl) { const l = getSaved(); l.splice(+dl.dataset.fwdel, 1); try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (x) { /* bỏ qua */ } dl.closest('.fw-sv').remove(); return; }
+        const b = ev.target.closest('[data-fwto]'); if (!b) return;
+        b.disabled = true;
+        try {
+          if (b.dataset.fwto === 'saved') {
+            const l = getSaved(); l.push({ text: (Attach.isPh(m.text) || !m.text) ? '[Tệp đính kèm]' : String(m.text).slice(0, 1000), ts: Date.now() }); try { localStorage.setItem(KEY, JSON.stringify(l.slice(-200))); } catch (x) { /* bỏ qua */ }
+            say('Đã lưu vào tin nhắn của bạn');
+          } else {
+            const t = tg.find(x => String(x.id) === b.dataset.fwto); if (!t || !t.send) throw new Error('Không gửi được tới người này');
+            await t.send(m); say('Đã chuyển tiếp tới ' + (t.name || 'người dùng'));
+          }
+          close();
+        } catch (x) { b.disabled = false; say(x.message || 'Chưa chuyển tiếp được'); }
+      });
     },
     edit(mid) {
       const c = this.ctx || {}; if (isAi(mid)) return say('Tin nhắn gửi trợ lý chưa chỉnh sửa được, bạn có thể thu hồi.');
@@ -385,12 +445,18 @@
     pop(btn) {
       if (toggled(btn)) return;
       const mid = btn.dataset.rx, p = document.createElement('div'); p.id = 'rxPop'; p.setAttribute('role', 'menu');
-      p.innerHTML = Object.keys(KINDS).map(k => `<button type="button" data-react="${k}" data-mid="${e(mid)}" title="${KLABEL[k]}">${KINDS[k]}</button>`).join('')
-;
+      p.innerHTML = rxList().map(k => `<button type="button" data-react="${e(k)}" data-mid="${e(mid)}" title="${e(k)}">${e(k)}</button>`).join('')
+        + `<button type="button" class="rx-plus" data-rxplus="${e(mid)}" aria-label="Thêm biểu tượng" title="Thêm biểu tượng">+</button>`;
       openFloat(p, btn);
     },
+    plus(mid) {                                         // bảng chọn emoji mới cho thanh cảm xúc
+      const an = floatEl && floatEl._for; if (!an) return;
+      const p = document.createElement('div'); p.className = 'emo-panel';
+      p.innerHTML = EMOJIS.map(x => `<button type="button" data-rxnew="${x}" data-mid="${e(mid)}">${x}</button>`).join('');
+      openFloat(p, an);
+    },
     async react(mid, k) {
-      const c = this.ctx || {}; if (!KINDS[k]) return;
+      const c = this.ctx || {}; if (!okK(k)) return; k = nk(k);
       if (isAi(mid)) return c.ai && c.ai.react(+String(mid).slice(3), k);
       const uid = c.uid && c.uid(); if (!uid) return say('Hãy đăng nhập để thả cảm xúc');
       const th = c.th && c.th(mid); if (!th) return;
@@ -399,18 +465,19 @@
       this.reacts[mid] = list; if (c.redraw) c.redraw();                       // hiện ngay, ghi lên máy chủ sau
       try { if (same) await Store.del('reacts', id); else await Store.put('reacts', { id, mid, uid, th, k, ts: Date.now() }); }
       catch (x) { this.reacts[mid] = prev; if (c.redraw) c.redraw(); say(x.message || 'Chưa thả được cảm xúc'); }
-    },
-    async recall(mid) {
-      const c = this.ctx || {};
-      if (isAi(mid)) return c.ai && c.ai.recall(+String(mid).slice(3));
-      const m = c.find && c.find(mid); if (!m) return;
-      if (!confirm('Thu hồi tin nhắn này? Nội dung sẽ bị xoá khỏi cuộc trò chuyện.')) return;
-      try {
-        await Store.put('messages', { id: m.id, uid: m.uid, userName: m.userName || '', from: m.from, ts: m.ts, text: '', recalled: true, projectId: m.projectId || '', projectName: m.projectName || '' });
-        for (const x of (m.media || [])) if (x && x.mid && MID.test(x.mid)) for (let i = 0; i < Math.min(MAX_CHUNKS, +x.n || 1); i++) { try { await Store.del('chunks', x.mid + '_' + i); } catch (_) { /* không xoá được thì bỏ qua */ } }
-      } catch (x) { say(x.message || 'Chưa thu hồi được'); }
     }
   };
+
+  // Tin gửi đi: nếu đang trả lời một tin thì đính kèm trích dẫn (reply: {id, name, text})
+  if (window.Store && rawPut && !Store._rpw) {
+    try {
+      Store.put = (col, doc) => {
+        if (col === 'messages' && doc && !doc.id && !doc.recalled && Msgx.rp && document.querySelector('.rp-bar')) { doc = { ...doc, reply: Msgx.rp }; Msgx.clearReply(); }
+        return rawPut(col, doc);
+      };
+      Store._rpw = 1;
+    } catch (x) { /* Store không cho ghi đè: bỏ qua trích dẫn */ }
+  }
 
   /* ---------- Sự kiện chung ---------- */
   document.addEventListener('click', async ev => {
@@ -419,7 +486,11 @@
     const mb = t.closest('[data-more]'); if (mb) { Msgx.more(mb); return; }
     const ed = t.closest('[data-edit]'); if (ed) { closeFloat(); Msgx.edit(ed.dataset.edit); return; }
     const rk = t.closest('[data-react]'); if (rk) { closeFloat(); Msgx.react(rk.dataset.mid, rk.dataset.react); return; }
-    const rc = t.closest('[data-recall]'); if (rc) { closeFloat(); Msgx.recall(rc.dataset.recall); return; }
+    const pl = t.closest('[data-rxplus]'); if (pl) { Msgx.plus(pl.dataset.rxplus); return; }
+    const rn = t.closest('[data-rxnew]'); if (rn) { closeFloat(); rxPush(rn.dataset.rxnew); Msgx.react(rn.dataset.mid, rn.dataset.rxnew); return; }
+    const rp = t.closest('[data-reply]'); if (rp) { const an = floatEl && floatEl._for; closeFloat(); Msgx.reply(rp.dataset.reply, an); return; }
+    const fw = t.closest('[data-fwd]'); if (fw) { closeFloat(); Msgx.fwd(fw.dataset.fwd); return; }
+    if (t.closest('[data-rpx]')) { Msgx.clearReply(); return; }
     if (floatEl && !floatEl.contains(t) && !t.closest('.at-btn')) closeFloat();
 
     const b = t.closest('[data-at-mid]'); if (!b || b.disabled) return;           // bấm xem video / nghe thoại / tải tệp
@@ -440,6 +511,26 @@
 
   const css = document.createElement('style');
   css.textContent = `
+#rxPop button.rx-plus{font-size:1.2rem;font-weight:800;width:32px;height:32px;padding:0;border-radius:50%;background:#e2e8f0;color:#334155;margin-left:2px}
+.rp-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #e0e7ff;border-left:3px solid #6366f1;background:#eef2ff;color:#1e293b}
+.rp-bar div{flex:1;min-width:0}.rp-bar b{display:block;font-size:.78rem;color:#4f46e5}
+.rp-bar span{display:block;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.rp-bar button{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:rgba(15,23,42,.1);color:inherit;font-size:1rem;cursor:pointer;padding:0}
+.rp-q{margin:0 0 6px;padding:5px 9px;border-left:3px solid rgba(99,102,241,.8);border-radius:6px;background:rgba(15,23,42,.08);font-size:.82rem;line-height:1.35}
+.rp-q b{display:block;font-size:.72rem;opacity:.85}.rp-q span{display:block;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.ms-row.me .rp-q{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.85)}
+.fw-tag{display:block;font-size:.7rem;opacity:.75;margin-bottom:3px}
+.fw-row{display:block;width:100%;box-sizing:border-box;text-align:left;border:0;border-radius:10px;background:#f1f5f9;color:#0f172a;font:inherit;padding:10px 12px;margin-top:8px;cursor:pointer}
+.fw-row:hover{background:#e0e7ff}.fw-me{background:#e0f2fe}
+.fw-q{width:100%;box-sizing:border-box;margin-top:10px;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a}
+.fw-list{max-height:34vh;overflow-y:auto}.fw-none{text-align:center;color:#64748b;font-size:.88rem;margin:12px 0}
+.fw-sv{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid #e2e8f0;word-break:break-word}.fw-sv span{flex:1}.fw-sv small{display:block;color:#64748b;font-size:.7rem}
+.fw-sv button{border:0;background:none;font-size:1.1rem;cursor:pointer;color:#be123c}
+html[data-theme=dark] #rxPop button.rx-plus{background:#1e293b;color:#e2e8f0}
+html[data-theme=dark] .rp-bar{background:#16233b;border-color:#26364f;border-left-color:#818cf8;color:#e2e8f0}html[data-theme=dark] .rp-bar b{color:#a5b4fc}
+html[data-theme=dark] .rp-q{background:rgba(255,255,255,.08)}
+html[data-theme=dark] .fw-row{background:#1e293b;color:#e2e8f0}html[data-theme=dark] .fw-row:hover{background:#273449}html[data-theme=dark] .fw-me{background:#0c3a4a}
+html[data-theme=dark] .fw-q{background:#0b1220;color:#e2e8f0;border-color:#334155}html[data-theme=dark] .fw-sv{border-color:#26364f}
 .at-tray{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;background:#f8fafc;border-top:1px solid #e2e8f0}
 .at-tray[hidden]{display:none}
 .at-th{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid #cbd5e1;background:#0f172a}
@@ -480,7 +571,6 @@ button.at-rm{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:
 #msgMenu{position:fixed;z-index:90;display:flex;flex-direction:column;min-width:160px;padding:6px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 34px rgba(15,23,42,.22)}
 #msgMenu button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:9px;font:inherit;font-size:.9rem;color:#0f172a;cursor:pointer}
 #msgMenu button:hover{background:#f0f9ff}
-#msgMenu button.mm-del{color:#be123c}#msgMenu button.mm-del:hover{background:#fff1f2}
 .ed-tag{display:block;margin-top:2px;font-size:.68rem;opacity:.7}
 .me-ov{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.55)}
 .me-card{width:100%;max-width:420px;padding:18px;border-radius:16px;background:#fff;color:#0f172a;box-shadow:0 24px 60px rgba(2,6,23,.4)}
@@ -495,7 +585,6 @@ button.at-rm{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:
 html[data-theme=dark] .at-menu,html[data-theme=dark] .emo-panel,html[data-theme=dark] #rxPop,html[data-theme=dark] #msgMenu{background:#111c31;border-color:#26364f;box-shadow:0 14px 34px rgba(0,0,0,.55)}
 html[data-theme=dark] .at-menu button,html[data-theme=dark] #msgMenu button{color:#e2e8f0}
 html[data-theme=dark] .at-menu button:hover,html[data-theme=dark] .emo-panel button:hover,html[data-theme=dark] #msgMenu button:hover{background:#1e293b}
-html[data-theme=dark] #msgMenu button.mm-del{color:#fca5a5}
 html[data-theme=dark] #rxPop button.rx-rc{background:#3b1220;color:#fda4af}
 html[data-theme=dark] .at-tray{background:#0f1a2e;border-color:#26364f}
 html[data-theme=dark] .at-th{border-color:#334155}
