@@ -276,7 +276,9 @@ async function project(id) {
     const h = x => ts && ts.length ? Search.markHtml(String(x ?? ''), ts) : esc(x);
     return list.map(u => `<div class="it"><div class="wk">${h(u.week)}</div><b>${h(u.title)}</b><p>${h(u.content)}</p>${Media.html(Media.list(u))}</div>`).join('') || `<p class="muted">${ts && ts.length ? 'Không có cập nhật nào khớp với từ khoá.' : 'Chưa có cập nhật.'}</p>`;
   };
-  wrap(`<a href="#/" class="plink">&larr; Tất cả dự án</a>
+  const parent = p.kind === 'sub' && p.parentId ? ps.find(x => x.id === p.parentId) : null;
+  const toMain = p.kind === 'sub' ? `<div class="row" style="justify-content:flex-start;gap:10px;margin:10px 0 0;flex-wrap:wrap"><a href="#/" class="btn ghost sm">&uarr; Về dự án chính</a>${parent ? `<a href="#/p/${esc(parent.id)}" class="btn ghost sm" data-no-i18n>Thuộc: ${esc(parent.name)}</a>` : ''}</div>` : '';
+  wrap(`<a href="#/" class="plink">&larr; Tất cả dự án</a>${toMain}
   <div class="row" style="margin-top:12px"><h1>${esc(p.name)}</h1>${badge(p.status)} <span class="tag">${p.kind === 'sub' ? 'Dự án phụ' : 'Dự án chính'}</span></div>
   ${p.strike ? `<div class="strike-note"><b>Dự án đang bị gỡ khỏi chế độ công khai (chỉ admin thấy).</b> Lý do: ${esc(p.strike.reason || '')}</div>` : ''}
   ${imgOkP(p) ? `<img class="pcover pcover-hero" src="${p.bgImg}" alt="${esc(p.name)}">` : ''}
@@ -448,10 +450,23 @@ const aiHist = []; let chatBound = false, chatTab = 'admin', msgs = [], unread =
 const bub = (cls, label, text, media, x) => `<div class="pp-row ${cls}">${cls === 'me' ? Avatar.html(me || { name: 'Bạn' }, 'sm') : cls === 'ai' ? Avatar.ai('sm') : Avatar.admin('sm')}<div class="pp-msg ${cls}"><small>${label}</small>${Msgx.body(text, media, x && x.recalled)}${x && x.id ? Msgx.foot(x.id, x.list || Msgx.get(x.id), x.uid, x.mine, x.recalled) : ''}</div></div>`;
 Msgx.ctx = {
   uid: () => me && me.id, th: () => me && me.id, find: id => msgs.find(m => m.id === id), redraw: () => drawChat(),
+  targets: async () => {   // chuyển tiếp: danh sách bạn bè (đã chấp nhận) của mình
+    if (!me) return [];
+    const [a, b, pf] = await Promise.all([Store.list('friends', { where: ['from', '==', me.id] }), Store.list('friends', { where: ['to', '==', me.id] }), window.Social ? Social.profiles().catch(() => ({})) : {}]);
+    const ids = [...a, ...b].filter(x => x.status === 'accepted').map(x => x.from === me.id ? x.to : x.from);
+    return [...new Set(ids)].map(id => { const u = pf[id] || { id, name: 'Người dùng' }; return { id, name: u.pageName || u.name || 'Người dùng', av: Avatar.html({ ...u, id }, 'sm', true), send: m => (window.DM && DM.forward ? DM.forward(id, m) : fwdFallback(id, m)) }; });
+  },
   ai: {   // chat với AI: cảm xúc / thu hồi chỉ áp dụng trên máy này
     react(i, k) { const m = aiHist[i]; if (m) { m.r = m.r === k ? '' : k; drawChat(); } }
   }
 };
+// Chưa có API gửi DM: mở khung chat với người đó và chép nội dung vào clipboard để dán gửi
+async function fwdFallback(id, m) {
+  const t = (window.Attach && Attach.isPh(m.text)) ? '' : String(m.text || '');
+  try { if (t && navigator.clipboard) await navigator.clipboard.writeText(t); } catch (x) { /* bỏ qua */ }
+  if (window.DM && DM.openWith) { openChat && openChat('dm'); DM.openWith(id); }
+  toast('Đã mở chat, hãy dán (Ctrl+V) để gửi tin chuyển tiếp');
+}
 const aiOn = () => !!(window.PT_AI && typeof window.PT_AI.ask === 'function');
 const chatOpen = () => { const p = $('#chatPop'); return !!p && !p.hidden; };
 
@@ -762,9 +777,9 @@ async function profile() {
 /* --- Điều hướng (hash), mỗi mục trên menu là một TRANG RIÊNG nhưng vẫn là một file SPA ---
    #/  ·  #/p/<id>  ·  #/login  ·  #/profile  ·  #/specs  #/journey  #/problems  #/team  #/video  #/faq  #/comments */
 const PAGES = ['specs', 'journey', 'problems', 'team', 'video', 'faq'];   // bỏ 'comments' (đã gộp vào video)
-const routes = { '': home, saved, p: project, u: id => Social.page(id, { wrap, card: ycard, stats: projStats }), login, profile, privacy, search: id => Search.page(id) };
+const routes = { '': home, saved, p: project, u: (id, sub) => Social.page(id, { wrap, card: ycard, stats: projStats }, sub), login, profile, privacy, search: id => Search.page(id) };
 async function route() {
-  const [r, id] = location.hash.replace(/^#\/?/, '').split('/');
+  const [r, id, sub] = location.hash.replace(/^#\/?/, '').split('/');
   if (r === 'about') { location.replace('#/' + (id || '')); return; }       // link cũ #/about/team -> #/team
   if (r === 'intro') { location.replace('#/'); setTimeout(() => openWelcome(id), 150); return; }   // link #/intro/1 -> về trang chủ và mở banner ở bước đó
   if (r === 'chat') { location.replace('#/'); setTimeout(() => openChat(), 100); return; }   // link cũ #/chat -> về trang chủ và mở popup chat
@@ -787,7 +802,7 @@ async function route() {
     } else {
       app.dataset.view = r || 'home';
       if (r === 'p') app.innerHTML = '<div class="pt-app pt-32"><div class="loading">Đang tải…</div></div>';
-      await (routes[r || ''] || home)(id);
+      await (routes[r || ''] || home)(id, sub);
       Search.applyFind();
     }
   } catch (e) { wrap('<p class="err">Lỗi tải dữ liệu: ' + esc(e.message) + '</p>'); }
