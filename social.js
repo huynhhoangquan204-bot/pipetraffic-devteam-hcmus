@@ -282,7 +282,6 @@
         <div class="so-info"><h1 data-no-i18n>${esc(hideEmail(p.pageName || p.name))}</h1>
           ${p.pageName ? `<p class="so-by" data-no-i18n>${esc(hideEmail(p.name))}</p>` : ''}
           <p class="so-stats"${p.id === 'admin' ? ' hidden' : ''}><button type="button" class="so-stat" data-so="tab" data-tab="followers"><b>${d.fers.length}</b> người theo dõi</button> · <button type="button" class="so-stat" data-so="tab" data-tab="followers"><b>${d.fing.length}</b> đang theo dõi</button> · <button type="button" class="so-stat" data-so="tab" data-tab="friends"><b>${d.friends.length}</b> bạn bè</button></p>
-          <div class="so-kind" role="group" aria-label="Loại dự án"><button type="button" data-so="tab" data-tab="main" class="${kd === 'main' ? 'on' : ''}"><i class="fa-solid fa-folder-open"></i> ${T('Dự án chính', 'Main Project')}</button><button type="button" data-so="tab" data-tab="sub" class="${kd === 'sub' ? 'on' : ''}"><i class="fa-solid fa-folder-tree"></i> ${T('Dự án phụ', 'Subproject')}</button></div>
         </div><div class="so-acts">${acts}</div></div>
       ${banners}${edit}
       <div class="so-body" data-autotr>${body}</div></div>`);
