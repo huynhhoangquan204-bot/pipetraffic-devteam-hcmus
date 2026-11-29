@@ -130,6 +130,7 @@ const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
     const saved = BM.has(id);
     menu.dataset.id = id;
     menu.innerHTML = `<button type="button" data-mi="share"><i class="fa-solid fa-share-nodes"></i> Chia sẻ</button>
+      <button type="button" data-mi="shareu"><i class="fa-solid fa-user-group"></i> Chia sẻ với người dùng khác</button>
       <button type="button" data-mi="save"><i class="fa-${saved ? 'solid' : 'regular'} fa-bookmark"></i> ${saved ? 'Bỏ đánh dấu' : 'Đánh dấu'}</button>
       <button type="button" data-mi="copy"><i class="fa-solid fa-link"></i> Sao chép liên kết</button>
       <button type="button" data-mi="hide"><i class="fa-solid fa-eye-slash"></i> Không quan tâm</button>${me && p.ownerUid === me.id ? '<button type="button" data-mi="edit"><i class="fa-solid fa-pen"></i> Chỉnh sửa bài viết</button>' : ''}`;
@@ -144,6 +145,10 @@ const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
       if (k === 'copy') { try { await navigator.clipboard.writeText(shareUrl(id)); toast('Đã sao chép liên kết'); } catch (x) { prompt('Sao chép liên kết:', shareUrl(id)); } }
       else if (k === 'share') { if (navigator.share) { try { await navigator.share({ title: p.name, text: p.name, url: shareUrl(id) }); } catch (x) { /* người dùng huỷ */ } } else { try { await navigator.clipboard.writeText(shareUrl(id)); toast('Đã sao chép liên kết để chia sẻ'); } catch (x) { prompt('Sao chép liên kết:', shareUrl(id)); } } }
       else if (k === 'save') { toast(BM.toggle(id) ? 'Đã đánh dấu bài viết' : 'Đã bỏ đánh dấu'); if (location.hash === '#/saved') route(); }
+      else if (k === 'shareu') {
+        if (!me) { location.hash = '#/login'; return; }
+        Msgx.pickTarget({ title: 'Chia sẻ dự án với bạn bè', preview: p.name, targets: friendTargets(), send: t => DM.shareProject(t.id, shareSnap(p)), done: t => 'Đã chia sẻ dự án tới ' + (t.name || 'bạn bè') });
+      }
       else if (k === 'edit') { if (window.Social && Social.editProject) Social.editProject(id); }
       else if (k === 'hide') { HIDE.add(id); document.querySelectorAll('.yc-w').forEach(c => { if (c.dataset.pid === id) c.remove(); }); toast('Đã ẩn bài viết này khỏi danh sách của bạn'); }
       return;
@@ -278,7 +283,7 @@ async function project(id) {
     return list.map(u => `<div class="it"><div class="wk">${h(u.week)}</div><b>${h(u.title)}</b><p>${h(u.content)}</p>${Media.html(Media.list(u))}</div>`).join('') || `<p class="muted">${ts && ts.length ? 'Không có cập nhật nào khớp với từ khoá.' : 'Chưa có cập nhật.'}</p>`;
   };
   const parent = p.kind === 'sub' && p.parentId ? ps.find(x => x.id === p.parentId) : null;
-  const toMain = p.kind === 'sub' ? `<div class="row" style="justify-content:flex-start;gap:10px;margin:10px 0 0;flex-wrap:wrap"><a href="#/" class="btn ghost sm">&uarr; Về dự án chính</a>${parent ? `<a href="#/p/${esc(parent.id)}" class="btn ghost sm" data-no-i18n>Thuộc: ${esc(parent.name)}</a>` : ''}</div>` : '';
+  const toMain = p.kind === 'sub' ? `<div class="row" style="justify-content:flex-start;gap:10px;margin:10px 0 0;flex-wrap:wrap"><a href="#/u/${esc(p.ownerUid || 'admin')}/main" class="btn ghost sm">&uarr; Về dự án chính</a>${parent ? `<a href="#/p/${esc(parent.id)}" class="btn ghost sm" data-no-i18n>Thuộc: ${esc(parent.name)}</a>` : ''}</div>` : '';
   wrap(`<a href="#/" class="plink">&larr; Tất cả dự án</a>${toMain}
   <div class="row" style="margin-top:12px"><h1>${esc(p.name)}</h1>${badge(p.status)} <span class="tag">${p.kind === 'sub' ? 'Dự án phụ' : 'Dự án chính'}</span></div>
   ${p.strike ? `<div class="strike-note"><b>Dự án đang bị gỡ khỏi chế độ công khai (chỉ admin thấy).</b> Lý do: ${esc(p.strike.reason || '')}</div>` : ''}
@@ -455,16 +460,20 @@ const aiHist = []; let chatBound = false, chatTab = 'admin', msgs = [], unread =
 const bub = (cls, label, text, media, x) => `<div class="pp-row ${cls}">${cls === 'me' ? Avatar.html(me || { name: 'Bạn' }, 'sm') : cls === 'ai' ? Avatar.ai('sm') : Avatar.admin('sm')}<div class="pp-msg ${cls}"><small>${label}</small>${Msgx.body(text, media, x && x.recalled)}${x && x.id ? Msgx.foot(x.id, x.list || Msgx.get(x.id), x.uid, x.mine, x.recalled) : ''}</div></div>`;
 Msgx.ctx = {
   uid: () => me && me.id, th: () => me && me.id, find: id => msgs.find(m => m.id === id), redraw: () => drawChat(),
-  targets: async () => {   // chuyển tiếp: danh sách bạn bè (đã chấp nhận) của mình
-    if (!me) return [];
-    const [a, b, pf] = await Promise.all([Store.list('friends', { where: ['from', '==', me.id] }), Store.list('friends', { where: ['to', '==', me.id] }), window.Social ? Social.profiles().catch(() => ({})) : {}]);
-    const ids = [...a, ...b].filter(x => x.status === 'accepted').map(x => x.from === me.id ? x.to : x.from);
-    return [...new Set(ids)].map(id => { const u = pf[id] || { id, name: 'Người dùng' }; return { id, name: u.pageName || u.name || 'Người dùng', av: Avatar.html({ ...u, id }, 'sm', true), send: m => (window.DM && DM.forward ? DM.forward(id, m) : fwdFallback(id, m)) }; });
-  },
+  targets: async () => (await friendTargets()).map(t => ({ ...t, send: m => (window.DM && DM.forward ? DM.forward(t.id, m) : fwdFallback(t.id, m)) })),
   ai: {   // chat với AI: cảm xúc / thu hồi chỉ áp dụng trên máy này
     react(i, k) { const m = aiHist[i]; if (m) { m.r = m.r === k ? '' : k; drawChat(); } }
   }
 };
+async function friendTargets() {   // bạn bè (đã chấp nhận) của người đang đăng nhập: [{id, name, av}]
+  if (!me) return [];
+  const [a, b, pf] = await Promise.all([Store.list('friends', { where: ['from', '==', me.id] }), Store.list('friends', { where: ['to', '==', me.id] }), window.Social ? Social.profiles().catch(() => ({})) : {}]);
+  const ids = [...a, ...b].filter(x => x.status === 'accepted').map(x => x.from === me.id ? x.to : x.from);
+  return [...new Set(ids)].map(id => { const u = pf[id] || { id, name: 'Người dùng' }; return { id, name: u.pageName || u.name || 'Người dùng', av: Avatar.html({ ...u, id }, 'sm', true) }; });
+}
+// Thẻ dự án hiển thị trong tin nhắn được chia sẻ (cùng giao diện thẻ ở trang chủ)
+window.ycardMini = p => ycard({ ...p, ...(PCACHE[p.id] || {}) });
+const shareSnap = p => ({ id: p.id, name: p.name, kind: p.kind === 'sub' ? 'sub' : 'main', status: p.status || '', progress: +p.progress || 0, ownerUid: p.ownerUid || '', ownerName: p.ownerName || '', owner: p.owner || '', parentId: p.parentId || '', ts: p.ts || 0, ...(imgOkP(p) && p.bgImg.length < 150000 ? { bgImg: p.bgImg } : {}) });
 // Chưa có API gửi DM: mở khung chat với người đó và chép nội dung vào clipboard để dán gửi
 async function fwdFallback(id, m) {
   const t = (window.Attach && Attach.isPh(m.text)) ? '' : String(m.text || '');
