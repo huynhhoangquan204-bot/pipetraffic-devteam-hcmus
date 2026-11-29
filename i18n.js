@@ -625,3 +625,32 @@
   mkBtn();
   if (lang === 'en') { document.documentElement.lang = 'en'; walk(document.body); retitle(); }
 })();
+
+/* ===== Bổ sung bản dịch v23: tên nút / ô nhập / nhãn ở trang Dự án, tab trong trang dự án, khung chat ===== */
+(function () {
+  if (!window.I18N || !I18N.add) return;
+  I18N.add({
+    'Mọi người': 'People', 'Admin': 'Admin', 'Trợ lý': 'Assistant',
+    'Dự án chính': 'Main project', 'Dự án phụ': 'Sub-project', 'Chính': 'Main', 'Phụ': 'Sub', 'Bị gỡ': 'Removed',
+    'Dự án Pipe Traffic do nhóm sinh viên Trường Đại học Khoa học Tự nhiên (HCMUS) và cộng đồng người dùng cùng phát triển.': 'The Pipe Traffic project is developed by students of the University of Science (HCMUS) together with the user community.',
+    'Gần nhất': 'Latest', 'Nhiều lượt thích': 'Most liked', 'Nhiều bình luận': 'Most commented',
+    'Không có dự án nào phù hợp.': 'No matching projects.', 'Chưa có dự án nào.': 'No projects yet.',
+    'Tìm người dùng hoặc dự án…': 'Search users or projects…',
+    'Tổng quan': 'Overview', 'Hành trình': 'Journey', 'Thành viên & Quy tắc': 'Team & Rules', 'Bài toán & Giải pháp': 'Problems & Solutions',
+    'Video & Bình luận': 'Video & Comments', 'Đánh giá & FAQ': 'Reviews & FAQ', 'Liên hệ': 'Contact', 'Hướng dẫn sử dụng': 'User guide', 'Thêm': 'More',
+    'Tìm trong dự án này (tuần, tiêu đề, nội dung)…': 'Search this project (week, title, content)…', 'Tìm trong dự án': 'Search in project',
+    'Chưa có mô tả.': 'No description yet.', 'Chưa có nội dung.': 'No content yet.',
+    'Nhắn cho quản trị viên…': 'Message the administrator…', 'Nhắn cho quản trị viên': 'Message the administrator',
+    'Loại dự án': 'Project type', 'Sắp xếp': 'Sort', 'Thích dự án': 'Like project', 'Trang cá nhân': 'Profile', 'Tuỳ chọn bài viết': 'Post options',
+    'Giao diện sáng / tối': 'Light / dark theme', 'Thanh công cụ': 'Toolbar', 'Mở khung chat': 'Open chat', 'Đang online': 'Online',
+    'Dự án đang bị gỡ khỏi chế độ công khai.': 'This project has been removed from public view.',
+    'Dự án này đang bị gỡ khỏi chế độ công khai.': 'This project has been removed from public view.',
+    'Chủ dự án': 'Project owner'
+  }, [
+    [/^Dự án chính \((\d+)\)$/, 'Main projects ($1)'],
+    [/^Dự án phụ \((\d+)\)$/, 'Sub-projects ($1)'],
+    [/^(\d+) cập nhật$/, '$1 updates'],
+    [/^(\d+)\/(\d+) cập nhật khớp$/, '$1/$2 matching updates'],
+    [/^Lý do từ quản trị viên: (.*)$/, 'Reason from the administrator: $1']
+  ]);
+})();
