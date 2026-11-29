@@ -364,19 +364,35 @@
   };
 })();
 
+// Trạng thái online: mỗi người đang mở web ghi "presence/<id>" (ts) mỗi ~40 giây; ts trong vòng 90 giây = đang online.
+// Cần Rules cho bộ sưu tập presence (xem hướng dẫn kèm theo). Lỗi ghi / đọc đều bị bỏ qua, web vẫn chạy bình thường.
+window.Presence = (function () {
+  const WIN = 90000; let map = {}, off = null, timer = 0, uid = null;
+  const beat = async () => { if (!uid || document.hidden) return; try { await Store.put('presence', { id: uid, ts: Date.now() }); } catch (x) { /* chưa có Rules thì bỏ qua */ } };
+  const watch = () => { if (off) return; try { off = Store.listen('presence', null, l => { map = {}; l.forEach(x => { map[x.id] = x.ts || 0; }); window.dispatchEvent(new Event('pt-presence')); }, () => {}); } catch (x) { /* bỏ qua */ } };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });
+  return {
+    is: id => !!id && (Date.now() - (map[id] || 0)) < WIN,
+    start(id) { if (uid === id && timer) return; uid = id; watch(); beat(); clearInterval(timer); timer = setInterval(beat, 40000); },
+    stop() { clearInterval(timer); timer = 0; uid = null; }
+  };
+})();
+
 // Ảnh đại diện dùng chung cho index.html và admin.html: có ảnh thì hiện ảnh, chưa có thì hiện chữ cái đầu trên nền màu
 window.Avatar = (function () {
   const COL = ['#0ea5e9', '#6366f1', '#06b6d4', '#10b981', '#f59e0b'];
   const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   return {
     ok: x => typeof x === 'string' && x.length < 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x),   // chỉ nhận data URL ảnh
-    html(u, cls) {   // u = { name, avatar }; cls = 'sm' | 'lg' (kích thước)
-      u = u || {}; const name = String(u.name || '?').trim() || '?';
-      if (this.ok(u.avatar)) return '<img class="av ' + (cls || '') + '" src="' + u.avatar + '" alt="' + esc(name) + '">';
-      const c = COL[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COL.length];
-      return '<span class="av ' + (cls || '') + '" style="background:' + c + '" aria-label="' + esc(name) + '">' + esc(name.charAt(0).toUpperCase()) + '</span>';
+    html(u, cls) {   // u = { id, name, avatar }; cls = 'sm' | 'lg'. Có id thì bấm vào avatar sẽ mở trang cá nhân; người đang online có chấm xanh
+      u = u || {}; const name = String(u.name || '?').trim() || '?', uid = u.id ? ' data-uid="' + esc(u.id) + '"' : '';
+      let h;
+      if (this.ok(u.avatar)) h = '<img class="av ' + (cls || '') + '" src="' + u.avatar + '" alt="' + esc(name) + '"' + uid + '>';
+      else { const c = COL[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COL.length]; h = '<span class="av ' + (cls || '') + '" style="background:' + c + '" aria-label="' + esc(name) + '"' + uid + '>' + esc(name.charAt(0).toUpperCase()) + '</span>'; }
+      return u.id && window.Presence && Presence.is(u.id) ? this.dot(h) : h;
     },
-    admin(cls) { return '<img class="av ' + (cls || '') + '" src="logo.jpg" alt="Admin" onerror="this.onerror=null;this.src=\'https://i.postimg.cc/tgyk09xn/logo2.jpg\'">'; },
+    dot: h => '<span class="avw">' + h + '<i class="av-dot" title="Đang online"></i></span>',
+    admin(cls) { const h = '<img class="av ' + (cls || '') + '" src="' + (this.adminImg || 'logo.jpg') + '" alt="Admin" onerror="this.onerror=null;this.src=\'https://i.postimg.cc/tgyk09xn/logo2.jpg\'">'; return window.Presence && Presence.is('admin') ? this.dot(h) : h; },
     ai(cls) { return '<span class="av ai ' + (cls || '') + '" aria-label="AI">AI</span>'; }
   };
 })();
