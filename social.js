@@ -14,6 +14,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = s => document.querySelector(s);
   const $id = id => document.getElementById(id);
+  const T = (vi, en) => (window.I18N && I18N.t ? I18N.t(vi, en) : vi);
   const say = m => { if (typeof window.toast === 'function') window.toast(m); else alert(m); };
   const hideEmail = s => String(s ?? '').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '•••');
   const okImg = x => typeof x === 'string' && x.length < 900000 && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(x);
@@ -274,12 +275,14 @@
     } else if (tab === 'manage' && own) body = '<div id="soMg"></div>';
     else if (tab === 'edit' && own) body = '<div id="soEd"></div>';
 
+    const kd = tab === 'sub' ? 'sub' : tab === 'main' ? 'main' : (view.kind === 'sub' ? 'sub' : 'main');   // loại dự án đang chọn dưới avatar
     ctx.wrap(`<div class="so" style="--so:${acc}">
       <div class="so-cover" ${okImg(p.cover) ? `style="background-image:url(${p.cover})"` : ''}></div>
       <div class="so-head"><div class="so-av">${Avatar.html(p, 'xl')}</div>
         <div class="so-info"><h1 data-no-i18n>${esc(hideEmail(p.pageName || p.name))}</h1>
           ${p.pageName ? `<p class="so-by" data-no-i18n>${esc(hideEmail(p.name))}</p>` : ''}
           <p class="so-stats"${p.id === 'admin' ? ' hidden' : ''}><button type="button" class="so-stat" data-so="tab" data-tab="followers"><b>${d.fers.length}</b> người theo dõi</button> · <button type="button" class="so-stat" data-so="tab" data-tab="followers"><b>${d.fing.length}</b> đang theo dõi</button> · <button type="button" class="so-stat" data-so="tab" data-tab="friends"><b>${d.friends.length}</b> bạn bè</button></p>
+          <div class="so-kind" role="group" aria-label="Loại dự án"><button type="button" data-so="tab" data-tab="main" class="${kd === 'main' ? 'on' : ''}"><i class="fa-solid fa-folder-open"></i> ${T('Dự án chính', 'Main Project')}</button><button type="button" data-so="tab" data-tab="sub" class="${kd === 'sub' ? 'on' : ''}"><i class="fa-solid fa-folder-tree"></i> ${T('Dự án phụ', 'Subproject')}</button></div>
         </div><div class="so-acts">${acts}</div></div>
       ${banners}${edit}
       <div class="so-body" data-autotr>${body}</div></div>`);
@@ -295,7 +298,7 @@
       const k = b.dataset.so, m = cur();
       try {
         if (k === 'adminchat') { if (typeof openChat === 'function') openChat('admin'); return; }
-        if (k === 'tab') { view.tab = b.dataset.tab; paint(); return; }
+        if (k === 'tab') { view.tab = b.dataset.tab; if (view.tab === 'main' || view.tab === 'sub') view.kind = view.tab; paint(); return; }
         if (k === 'edit') { view.edit = !view.edit; paint(); return; }
         if (!m) { location.hash = '#/login'; return; }
         const r = D.rel || {};
@@ -318,8 +321,8 @@
           await reload(); return;
         }
         if (m.id !== P.id) return;   // các thao tác dưới đây chỉ dành cho chủ trang
-        if (k === 'compose') { openComposer('', b.dataset.kind); return; }
-        if (k === 'weekly') { view.tab = 'manage'; paint(); window.scrollTo(0, 0); return; }
+        if (k === 'compose') { if (b.dataset.kind) view.kind = b.dataset.kind; openComposer('', b.dataset.kind); return; }
+        if (k === 'weekly') { openWeekly(); return; }
         if (k === 'cover') pick(async f => { try { P = await saveProf(P, { cover: await shrink(f, 1280, .78, 230000) }); paint(); say('Đã đổi ảnh bìa'); } catch (x) { say(x.message || x.code); } });
         else if (k === 'avatar') pick(async f => { try { P = await saveProf(P, { avatar: await Media.avatar(f, 160, .82) }); paint(); say('Đã đổi logo'); } catch (x) { say(x.message || x.code); } });
         else if (k === 'nocover') { P = await saveProf(P, { cover: '' }); paint(); say('Đã xoá ảnh bìa'); }
@@ -349,6 +352,7 @@
     const cls = 'block w-full text-left py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100';
     el.innerHTML = [['home', 'fa-house', 'Trang cá nhân'], ['followers', 'fa-user-group', 'Người theo dõi'], ['friends', 'fa-user-check', 'Bạn bè']]
       .map(([k, ic, l]) => `<button type="button" data-sotab="${k}" class="${cls}${view.tab === k ? ' so-m-on' : ''}"><i class="fa-solid ${ic} text-sky-500 mr-2"></i> ${l}</button>`).join('')
+      + (cur() && cur().id === P.id ? `<button type="button" data-sonew class="${cls}"><i class="fa-solid fa-plus text-sky-500 mr-2"></i> <span class="so-newt">${view.kind === 'sub' ? T('Thêm dự án phụ', 'New Subproject') : T('Thêm dự án chính', 'New Main Project')}</span></button>` : '')
       + '<div id="menuSettings"></div><div id="authSlotM"></div>';
     if (window.paintSettings) window.paintSettings();
     if (typeof renderAuth === 'function') renderAuth();
@@ -360,7 +364,12 @@
     const b = e.target.closest('[data-sotab]'); if (!b || !P) return;
     if (typeof toggleMobileMenu === 'function') toggleMobileMenu(true);
     if (b.dataset.sotab === 'msg') { if (!cur()) { location.hash = '#/login'; return; } if (window.DM) DM.openList(); return; }
-    view.tab = b.dataset.sotab; paint(); window.scrollTo(0, 0);
+    view.tab = b.dataset.sotab; if (view.tab === 'main' || view.tab === 'sub') view.kind = view.tab; paint(); window.scrollTo(0, 0);
+  });
+  document.addEventListener('click', e => {   // nút "Thêm dự án" trong menu ☰: tự chọn đúng loại đang active dưới avatar
+    const b = e.target.closest('[data-sonew]'); if (!b || !P) return;
+    if (typeof toggleMobileMenu === 'function') toggleMobileMenu(true);
+    openComposer('', view.kind === 'sub' ? 'sub' : 'main');
   });
 
   /* ---------- Quản lý dự án của chính mình (giống admin, không có sao lưu / người dùng / bot) ---------- */
@@ -607,7 +616,7 @@
       if (k === 'nocover') { cm.dr.bg = ''; composer(); return; }
       if (k === 'cover') { pick(async f => { try { cm.dr.bg = await shrink(f, 960, .75, 150000); composer(); } catch (x) { say(x.message); } }); return; }
       if (k === 'overview') { cm.view = 'overview'; composer(); return; }
-      if (k === 'weekly') { await saveDraft(); closeComposer(); view.tab = 'manage'; paint(); window.scrollTo(0, 0); return; }
+      if (k === 'weekly') { const pid = await saveDraft(); closeComposer(); openWeekly(pid); return; }
       if (k === 'del') {
         if (!confirm('Xoá bài viết này cùng toàn bộ nội dung bên trong?')) return;
         for (const u of D.ups.filter(u => u.projectId === cm.pid)) await Store.del('updates', u.id);
@@ -634,6 +643,53 @@
     }
     if (!menu.hidden && !ev.target.closest('#cmPmenu')) menu.hidden = true;
   });
+
+  /* ---------- Popup "Cập nhật theo tuần" (mở ngay trên trang, không chuyển route) ---------- */
+  function closeWeekly() { const o = $id('wkOv'); if (o) o.remove(); if (!cm.open) document.body.classList.remove('cm-lock'); }
+  function openWeekly(pid) {
+    if (!P || !D) return;
+    if (isLocked()) { say(lockMsg()); return; }
+    if (!D.projs.length) { say(T('Hãy đăng một dự án trước.', 'Please post a project first.')); return; }
+    closeWeekly();
+    const files = [], sel = D.projs.some(x => x.id === pid) ? pid : D.projs[0].id;
+    const ov = document.createElement('div'); ov.id = 'wkOv'; ov.className = 'cm-ov'; document.body.appendChild(ov); document.body.classList.add('cm-lock');
+    ov.innerHTML = `<div class="cm-box" role="dialog" aria-modal="true" aria-label="Weekly Update"><div class="cm-hd"><span></span><h3>${T('Cập nhật theo tuần', 'Weekly Update')}</h3><button type="button" class="cm-x" data-wk="close" aria-label="Đóng">×</button></div>
+      <div class="cm-bd"><form id="wkF" autocomplete="off">
+        <div class="two"><div><label>Dự án</label><select name="projectId">${D.projs.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+        <div><label>Tuần</label><input type="text" name="week" required maxlength="40" value="${esc(isoWeek())}"></div></div>
+        <label>Tiêu đề</label><input type="text" name="title" required maxlength="160">
+        <label>Nội dung</label><textarea name="content" required maxlength="4000"></textarea>
+        <label>Ảnh (tối đa 4, tự nén) · PDF nhỏ (dưới ~550KB)</label><input type="file" id="wkFile" accept="image/*,application/pdf" multiple><div class="pthumbs" id="wkThumbs"></div>
+        <label>Link video, PDF hoặc Google Drive (mỗi dòng một link)</label><textarea name="links" rows="3" placeholder="https://www.youtube.com/watch?v=..."></textarea>
+        <button class="cm-post" id="wkPost" style="margin-top:16px">${T('Đăng cập nhật', 'Post update')}</button></form></div></div>`;
+    const draw = () => {
+      const t = $id('wkThumbs');
+      t.innerHTML = files.map((m, i) => `<div class="pth">${m.t === 'img' ? `<img src="${esc(m.src)}" alt="">` : `<span class="pchip">📄 ${esc(m.name || 'PDF')}</span>`}<button type="button" data-rm="${i}" aria-label="Bỏ tệp này">×</button></div>`).join('');
+      t.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { files.splice(+b.dataset.rm, 1); draw(); });
+    };
+    $id('wkFile').onchange = async ev => {
+      for (const f of [...ev.target.files]) {
+        try {
+          if (f.type === 'application/pdf') files.push({ t: 'pdf', src: await Media.pdf(f), name: f.name });
+          else if (files.filter(m => m.t === 'img').length >= 4) { say('Tối đa 4 ảnh'); break; }
+          else files.push({ t: 'img', src: await Media.image(f), name: '' });
+        } catch (x) { say(x.message); }
+      }
+      ev.target.value = ''; draw();
+    };
+    $id('wkF').onsubmit = async ev => {
+      ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target)), btn = $id('wkPost'); btn.disabled = true;
+      try {
+        await Store.put('updates', { projectId: f.projectId, week: f.week.trim(), title: f.title.trim(), content: f.content, media: collect(files, f.links), ownerUid: P.id });
+      } catch (x) { btn.disabled = false; return say(x.message || x.code || 'Chưa đăng được'); }
+      closeWeekly(); say('Đã đăng'); reload();
+    };
+    setTimeout(() => { const t = ov.querySelector('[name=title]'); if (t) t.focus(); }, 30);
+  }
+  document.addEventListener('click', e => {
+    if (e.target.id === 'wkOv' || e.target.closest('[data-wk="close"]')) closeWeekly();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $id('wkOv')) closeWeekly(); });
 
   function editProject(pid) {
     const m = cur(); if (!m) { location.hash = '#/login'; return; }
@@ -677,7 +733,7 @@
 .so-h{margin:22px 0 10px;font-size:1.05rem;color:#0f172a}.so-h small{color:#94a3b8;font-weight:600}
 .so-row{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;color:inherit;text-decoration:none}
 a.so-row:hover,.so-rl:hover{border-color:var(--so)}
-.so-row>span,.so-rl>span{min-width:0;flex:1;display:block}
+.so-row>span:not(.av):not(.avw),.so-rl>span:not(.av):not(.avw){min-width:0;flex:1;display:block}
 .so-row b{display:block;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .so-row small{display:block;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .so-req .so-rl{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:inherit;text-decoration:none}
