@@ -13,11 +13,14 @@
   const say = m => { try { if (typeof toast === 'function') return toast(m); } catch (x) { /* dùng alert */ } alert(m); };
   const T = (vi, en) => (window.I18N ? I18N.t(vi, en) : vi);
 
-  function item(m) {
+  function item(m, profs) {
     const name = hideEmail(m.name || 'Ẩn danh'), c = COLORS[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
     const when = m.ts ? new Date(m.ts).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '';
-    return `<div class="cmt-it"><span class="cmt-av" style="background:${c}">${esc(name.trim().charAt(0).toUpperCase() || '?')}</span>
-      <div class="cmt-bd"><div class="cmt-top"><b data-no-i18n>${esc(name)}</b><small>${esc(when)}</small></div>
+    const pr = m.uid ? ((profs || {})[m.uid] || {}) : null;   // bình luận của người đã đăng nhập: avatar + tên dẫn tới trang cá nhân
+    const av = pr ? Avatar.html({ id: m.uid, name: pr.pageName || pr.name || name, avatar: pr.avatar }, '') : `<span class="cmt-av" style="background:${c}">${esc(name.trim().charAt(0).toUpperCase() || '?')}</span>`;
+    const nm = m.uid ? `<a href="#/u/${esc(m.uid)}" class="cmt-nm" data-no-i18n>${esc(name)}</a>` : `<b data-no-i18n>${esc(name)}</b>`;
+    return `<div class="cmt-it">${av}
+      <div class="cmt-bd"><div class="cmt-top">${nm}<small>${esc(when)}</small></div>
       <p>${esc(hideEmail(m.text))}</p></div></div>`;
   }
 
@@ -36,11 +39,11 @@
 
       const load = async () => {
         try {
-          const all = await Store.list('comments', { where: ['approved', '==', true] });
+          const [all, profs] = await Promise.all([Store.list('comments', { where: ['approved', '==', true] }), window.Social ? Social.profiles().catch(() => ({})) : Promise.resolve({})]);
           if (!document.body.contains(box)) return;
           const mine = all.filter(c => (c.scope || 'video') === scope).sort((a, b) => (b.ts || 0) - (a.ts || 0));
           n.textContent = mine.length;
-          list.innerHTML = mine.map(item).join('') || '<p class="cmt-empty">Chưa có bình luận nào. Hãy là người đầu tiên!</p>';
+          list.innerHTML = mine.map(x => item(x, profs)).join('') || '<p class="cmt-empty">Chưa có bình luận nào. Hãy là người đầu tiên!</p>';
         } catch (e) {
           if (document.body.contains(box)) list.innerHTML = '<p class="cmt-empty">Chưa tải được bình luận. <a href="#" class="cmt-retry">Thử lại</a></p>';
         }
@@ -59,7 +62,9 @@
         if (Date.now() - (+localStorage.getItem('pt_last_comment') || 0) < 15000) return say(T('Bạn gửi hơi nhanh, đợi vài giây nhé', 'You are sending too fast, please wait a few seconds'));
         ta.disabled = true;
         try {
-          await Store.put('comments', { name, role: '', rating: 0, text: text.slice(0, 700), ts: Date.now(), approved: false, scope });
+          const doc = { name, role: '', rating: 0, text: text.slice(0, 700), ts: Date.now(), approved: false, scope };
+          try { await Store.put('comments', me ? { ...doc, uid: me.id } : doc); }
+          catch (er) { if (!me) throw er; await Store.put('comments', doc); }   // Rules chưa cho trường uid: gửi bản không có uid
           localStorage.setItem('pt_last_comment', Date.now()); ta.value = '';
           say(T('Đã gửi! Bình luận sẽ hiện sau khi quản trị viên duyệt.', 'Sent! Your comment will appear after the admin approves it.'));
         } catch (x) { say(T('Gửi chưa được: ', 'Could not send: ') + (x.message || 'thử lại sau ít phút')); }
@@ -85,7 +90,8 @@
 .cmt-av{flex:none;width:38px;height:38px;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
 .cmt-bd{min-width:0;flex:1}
 .cmt-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.cmt-top b{font-size:.92rem}.cmt-top small{color:#64748b;font-size:.72rem}
+.cmt-top b,.cmt-nm{font-size:.92rem;font-weight:700;color:inherit;text-decoration:none}.cmt-nm:hover{color:#0284c7}
+.cmt-it>.av,.cmt-it>.avw{flex:none}.cmt-top small{color:#64748b;font-size:.72rem}
 .cmt-bd p{margin:3px 0 0;font-size:.93rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:#334155}
 .cmt-empty{margin:0;padding:18px 0;text-align:center;color:#64748b;font-size:.9rem}
 .cmt-empty a{color:#0284c7;text-decoration:underline}
