@@ -88,24 +88,48 @@
       const p = e.target.closest('[data-dm-peer]');
       if (p) { peer = p.dataset.dmPeer; built = null; mark(peer); draw(); return; }
       if (e.target.closest('[data-dm-back]')) { closeMenu(); peer = null; built = null; draw(); return; }
-      if (e.target.closest('[data-dm-more]')) { toggleMenu(); return; }
-      const ac = e.target.closest('[data-dm-act]');
-      if (ac) { const k = ac.dataset.dmAct; closeMenu(); act(k); return; }
       if (e.target.closest('[data-dm-unblock]')) { act('unblock'); return; }
-      if (!e.target.closest('.dm-menu')) closeMenu();
     });
     box.addEventListener('input', e => { if (e.target.id === 'dmq') { q = e.target.value; drawList(); } });
     return box;
   }
-  const closeMenu = () => { const m = $('#dmBox .dm-menu'); if (m) m.remove(); };
+  const closeMenu = () => { const m = document.getElementById('dmMenu'); if (m) m.remove(); };
   function toggleMenu() {
-    const top = $('#dmBox .dm-top'); if (!top || !peer) return;
-    if ($('#dmBox .dm-menu')) return closeMenu();
-    const m = document.createElement('div'); m.className = 'dm-menu'; m.setAttribute('role', 'menu');
+    const btn = $('#dmMoreBtn'); if (!btn || !peer) return;
+    if (document.getElementById('dmMenu')) return closeMenu();
+    const m = document.createElement('div'); m.id = 'dmMenu'; m.className = 'dm-menu'; m.setAttribute('role', 'menu');
     m.innerHTML = `<button type="button" role="menuitem" data-dm-act="clear"><i class="fa-regular fa-trash-can"></i> Xoá đoạn chat</button>
+      <button type="button" role="menuitem" data-dm-act="report"><i class="fa-regular fa-flag"></i> Báo cáo</button>
       <button type="button" role="menuitem" data-dm-act="${isBlocked(peer) ? 'unblock' : 'block'}"><i class="fa-solid ${isBlocked(peer) ? 'fa-user-check' : 'fa-ban'}"></i> ${isBlocked(peer) ? 'Gỡ chặn' : 'Chặn người này'}</button>`;
-    top.appendChild(m);
+    document.body.appendChild(m);
+    const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(8, innerWidth - r.right) + 'px';
   }
+  function reportDlg() {   // báo cáo người dùng: gửi nội dung cho admin (vào hộp chat Admin)
+    const m = cur(), who = peer; if (!m || !who) return;
+    const nm = nameOf(who), old = document.getElementById('dmRep'); if (old) old.remove();
+    const ov = document.createElement('div'); ov.id = 'dmRep'; ov.className = 'me-ov';
+    ov.innerHTML = `<div class="me-card" role="dialog" aria-label="Báo cáo người dùng"><h4>Báo cáo ${esc(nm)}</h4>
+      <label class="rp-l">Lý do</label><select class="rp-s"><option>Spam / quảng cáo</option><option>Quấy rối, xúc phạm</option><option>Nội dung không phù hợp</option><option>Giả mạo / lừa đảo</option><option>Khác</option></select>
+      <label class="rp-l">Mô tả chi tiết (gửi cho admin)</label><textarea class="rp-t" maxlength="600" rows="4" placeholder="Hãy mô tả điều bạn muốn báo cáo…"></textarea>
+      <div class="me-act"><button type="button" class="me-no">Huỷ</button><button type="button" class="me-ok">Gửi báo cáo</button></div></div>`;
+    document.body.appendChild(ov);
+    const ta = ov.querySelector('.rp-t'), ok = ov.querySelector('.me-ok'), close = () => ov.remove(); ta.focus();
+    ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.closest('.me-no')) close(); });
+    ok.onclick = async () => {
+      const detail = ta.value.trim(); if (detail.length < 5) return say('Hãy mô tả ngắn gọn nội dung báo cáo');
+      const recent = all().filter(x => x.from === who && !x.recalled && x.text).slice(-3).map(x => '- ' + String(x.text).slice(0, 80)).join('\n');
+      const text = ('🚩 BÁO CÁO NGƯỜI DÙNG\nNgười bị báo cáo: ' + nm + ' (' + who + ')\nTrang cá nhân: #/u/' + who + '\nLý do: ' + ov.querySelector('.rp-s').value + '\nChi tiết: ' + detail + (recent ? '\nTin gần đây của họ:\n' + recent : '')).slice(0, 900);
+      ok.disabled = true; ok.textContent = 'Đang gửi…';
+      try { await Msgx.put('messages', { uid: m.id, userName: m.name, from: 'user', text, projectId: '', projectName: '' }); close(); say('Đã gửi báo cáo tới admin. Cảm ơn bạn!'); }
+      catch (x) { ok.disabled = false; ok.textContent = 'Gửi báo cáo'; say('Chưa gửi được: ' + (x.message || x.code)); }
+    };
+  }
+  document.addEventListener('click', e => {   // nút ⋮ ở header popup chat + các mục của menu
+    if (e.target.closest('#dmMoreBtn')) { toggleMenu(); return; }
+    const ac = e.target.closest('#dmMenu [data-dm-act]');
+    if (ac) { const k = ac.dataset.dmAct; closeMenu(); if (k === 'report') reportDlg(); else act(k); return; }
+    if (!e.target.closest('#dmMenu')) closeMenu();
+  });
   function act(k) {
     if (!peer) return;
     const nm = nameOf(peer);
@@ -116,6 +140,10 @@
   }
   function header() {
     const hav = $('#chatHav'), nm = $('#chatName'), sb = $('#chatSub'); if (!hav || !nm || !sb) return;
+    const hd = $('#chatPop .ms-head'); let mb = $('#dmMoreBtn');
+    if (peer && active) {
+      if (!mb && hd) { mb = document.createElement('button'); mb.id = 'dmMoreBtn'; mb.type = 'button'; mb.className = 'dm-more'; mb.setAttribute('aria-label', 'Tuỳ chọn'); mb.setAttribute('aria-haspopup', 'true'); mb.title = 'Tuỳ chọn'; mb.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg>'; hd.insertBefore(mb, hd.querySelector('.ms-hx')); }
+    } else { if (mb) mb.remove(); closeMenu(); }
     if (peer) { hav.innerHTML = Avatar.html(userOf(peer), 'sm'); nm.textContent = nameOf(peer); sb.textContent = 'Nhắn riêng'; }
     else { hav.innerHTML = '<span class="dm-hico">💬</span>'; nm.textContent = 'Tin nhắn'; sb.textContent = 'Chọn người để nhắn tin'; }
   }
@@ -153,7 +181,7 @@
     const m = cur(), box = $('#dmBox'); if (!box || !peer) return;
     if (built !== peer) {
       built = peer;
-      box.innerHTML = `<div class="dm-top"><button type="button" class="dm-bk" data-dm-back aria-label="Quay lại">&larr;</button><a class="dm-avl" href="#/u/${esc(peer)}" data-chat-close aria-label="Trang cá nhân">${Avatar.html(userOf(peer), 'sm')}</a><a class="dm-nm" href="#/u/${esc(peer)}" data-chat-close>${esc(nameOf(peer))}</a><button type="button" class="dm-more" data-dm-more aria-label="Tuỳ chọn" aria-haspopup="true" title="Tuỳ chọn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button></div>
+      box.innerHTML = `<div class="dm-top"><button type="button" class="dm-bk" data-dm-back aria-label="Quay lại">&larr;</button><a class="dm-avl" href="#/u/${esc(peer)}" data-chat-close aria-label="Trang cá nhân">${Avatar.html(userOf(peer), 'sm')}</a><a class="dm-nm" href="#/u/${esc(peer)}" data-chat-close>${esc(nameOf(peer))}</a></div>
         <div class="ms-log dm-log" id="dmLog"></div>
         <div class="dm-blk" id="dmBlk" hidden><span>Bạn đã chặn người này.</span><button type="button" data-dm-unblock>Gỡ chặn</button></div>
         <form class="dm-form" id="dmForm"><textarea name="t" rows="1" placeholder="Nhắn tin…"></textarea><button class="btn">Gửi</button></form>`;
@@ -220,7 +248,7 @@
       draw();
     },
     hide() {
-      freeCtx();
+      freeCtx(); { const mb = $('#dmMoreBtn'); if (mb) mb.remove(); closeMenu(); }
       if (!active && !$('#dmBox')) return;
       active = false; const box = $('#dmBox'), log = $('#chatLog'), form = $('#chatForm');
       if (box) box.style.display = 'none'; if (log) log.style.display = ''; if (form) form.style.display = '';
@@ -254,14 +282,19 @@
 .dm-form textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:12px;resize:none;background:#fff;color:inherit}
 .dm-hico{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.25);font-size:1.3rem}
 #dmBox .dm-top{position:relative}
+#dmMoreBtn{background:rgba(255,255,255,.2);color:#fff}#dmMoreBtn:hover{background:rgba(255,255,255,.32)}
+.rp-l{display:block;margin:10px 0 4px;font-size:.82rem;font-weight:700}
+.rp-s,.rp-t{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a}
+.rp-t{resize:vertical}
+html[data-theme=dark] .rp-s,html[data-theme=dark] .rp-t{background:#0b1220;color:#e2e8f0;border-color:#334155}
 .dm-proj{display:block;width:240px;max-width:100%;margin:0 0 6px;border-radius:14px;overflow:hidden;background:#fff;color:#0f172a;text-align:left}
 .dm-proj .yc-w{padding:0;border:0}.dm-proj .yc-w:hover{transform:none;box-shadow:none;background:none}.dm-proj .yc-more{display:none}
 .dm-proj .yc-meta{padding:8px 10px}
 html[data-theme=dark] .dm-proj{background:#111c31;color:#e2e8f0}
 .dm-avl{flex:none;display:inline-flex;text-decoration:none;border-radius:50%}.dm-avl:hover{opacity:.85}
-.dm-more{flex:none;margin-left:auto;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:#f1f5f9;color:#475569;cursor:pointer;padding:0;transition:background .15s}
+.dm-more{flex:none;margin-left:auto;margin-right:6px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:#f1f5f9;color:#475569;cursor:pointer;padding:0;transition:background .15s}
 .dm-more:hover{background:#e2e8f0}
-.dm-menu{position:absolute;right:10px;top:calc(100% - 2px);z-index:20;min-width:210px;padding:6px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 14px 34px rgba(15,23,42,.2);animation:dmMenu .14s ease-out}
+.dm-menu{position:fixed;z-index:10050;min-width:210px;padding:6px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 14px 34px rgba(15,23,42,.2);animation:dmMenu .14s ease-out}
 @keyframes dmMenu{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .dm-menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:10px;padding:10px 12px;font:inherit;font-size:.9rem;font-weight:600;color:#1e293b;text-align:left;cursor:pointer}
 .dm-menu button:hover{background:#f1f5f9}.dm-menu button i{width:16px;text-align:center;color:#0284c7}
