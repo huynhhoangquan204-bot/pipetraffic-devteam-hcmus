@@ -1,948 +1,797 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Pipe Traffic – hệ thống giao thông đường ống từ trường do nhóm sinh viên HCMUS nghiên cứu: theo dõi tiến độ dự án theo tuần, hành trình, thành viên và góp ý.">
-    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
-    <meta name="theme-color" content="#0284c7">
-    <link rel="canonical" href="https://huynhhoangquan204-bot.github.io/pipetraffic-devteam-hcmus/">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Pipe Traffic – HCMUS">
-    <meta property="og:title" content="Pipe Traffic – Hệ thống giao thông đường ống từ trường">
-    <meta property="og:description" content="Pipe Traffic – hệ thống giao thông đường ống từ trường do nhóm sinh viên HCMUS nghiên cứu: theo dõi tiến độ dự án theo tuần, hành trình, thành viên và góp ý.">
-    <meta property="og:image" content="https://huynhhoangquan204-bot.github.io/pipetraffic-devteam-hcmus/logo.jpg">
-    <meta property="og:url" content="https://huynhhoangquan204-bot.github.io/pipetraffic-devteam-hcmus/">
-    <meta property="og:locale" content="vi_VN">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Pipe Traffic – Hệ thống giao thông đường ống từ trường">
-    <meta name="twitter:description" content="Pipe Traffic – hệ thống giao thông đường ống từ trường do nhóm sinh viên HCMUS nghiên cứu: theo dõi tiến độ dự án theo tuần, hành trình, thành viên và góp ý.">
-    <meta name="twitter:image" content="https://huynhhoangquan204-bot.github.io/pipetraffic-devteam-hcmus/logo.jpg">
-    <title>Pipe Traffic - ĐH Khoa học Tự nhiên (HCMUS)</title>
-    <link rel="icon" type="image/jpeg" href="logo.jpg">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=22">
-    <script>try{var t=localStorage.getItem('pt_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-    <script>
-    // Nếu trang không chạy được (thiếu file, lỗi script) thì báo rõ thay vì để trống
-    addEventListener('error', function (e) {
-        var a = document.getElementById('app'); if (!a || (a.children.length && !a.querySelector('.loading'))) return;
-        var sp = document.getElementById('splash'); if (sp) sp.remove(); a.innerHTML = '';
-        var t = e.target, msg = (t && t.src) ? 'Không tải được file: ' + t.src.split('/').pop() + ' (kiểm tra file này đã up lên GitHub chưa)' : 'Lỗi: ' + (e.message || 'không rõ') + (e.filename ? ' (' + e.filename.split('/').pop() + ')' : '');
-        var p = document.createElement('p'); p.style.cssText = 'padding:140px 20px;text-align:center;color:#b91c1c;font-weight:600'; p.textContent = msg; a.appendChild(p);
-    }, true);
-    </script>
-    <style>
-    /* Popup khung chat + popup Liên hệ (không phụ thuộc Tailwind / style.css) */
-    .pp-chat{position:fixed;z-index:70;right:16px;bottom:16px;width:380px;max-width:calc(100vw - 16px);height:min(540px,calc(100vh - 120px));display:flex;flex-direction:column;background:#fff;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 24px 60px rgba(15,23,42,.25);overflow:hidden}
-    .pp-chat[hidden],.pp-overlay[hidden]{display:none}
-    .pp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:linear-gradient(135deg,#0369a1,#0284c7);color:#fff}
-    .pp-head b{display:block;font-size:1rem}.pp-head small{opacity:.8;font-size:.75rem}
-    .pp-x{width:34px;height:34px;flex-shrink:0;border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font-size:1.3rem;line-height:1;cursor:pointer}
-    .pp-tabs{display:flex;gap:4px;padding:5px;background:#f1f5f9}
-    .pp-tabs button{flex:1;padding:9px 0;font:inherit;font-size:.9rem;font-weight:700;color:#64748b;background:none;border:0;border-radius:12px;cursor:pointer}
-    .pp-tabs button.on{background:#fff;color:#0284c7;box-shadow:0 1px 3px rgba(15,23,42,.12)}
-    .pp-btn{display:inline-block;margin-top:12px;padding:10px 22px;border-radius:99px;background:#0284c7;color:#fff;font-weight:700;text-decoration:none}
-    .pp-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:14px;background:#f8fafc}
-    .pp-msg{max-width:82%;padding:9px 14px;border-radius:16px 16px 16px 4px;background:#fff;border:1px solid #e2e8f0;font-size:.92rem;line-height:1.45;color:#1e293b}
-    .pp-msg small{display:block;opacity:.65;font-size:.7rem;margin-bottom:2px}
-    .pp-msg span{white-space:pre-wrap;word-break:break-word}
-    .pp-msg.me{align-self:flex-end;background:#0284c7;border-color:#0284c7;color:#fff;border-radius:16px 16px 4px 16px}
-    .pp-msg.ai{background:#ecfeff;border-color:#a5f3fc}
-    .pp-row{display:flex;align-items:flex-end;gap:8px;max-width:94%}
-    .pp-row.me{align-self:flex-end;flex-direction:row-reverse}
-    .pp-row .pp-msg{max-width:none;min-width:0}
-    .pp-row .av{width:30px;height:30px;font-size:.8rem}
-    .pp-empty{margin:auto;padding:24px;text-align:center;color:#64748b;font-size:.9rem}
-    .pp-form{display:flex;gap:8px;padding:10px;border-top:1px solid #e2e8f0;background:#fff}
-    .pp-form input{flex:1;min-width:0;font:inherit;font-size:16px;border:1px solid #cbd5e1;border-radius:99px;padding:10px 16px;color:#1e293b;background:#fff}
-    .pp-form input:disabled{background:#f1f5f9}
-    .pp-form button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:0 18px;background:#0284c7;color:#fff;cursor:pointer}
-    .pp-form button:disabled{opacity:.4;cursor:default}
-    @media(max-width:640px){.pp-chat{left:8px;right:8px;bottom:8px;width:auto;height:calc(100vh - 100px);height:calc(100dvh - 100px)}}
-    .pp-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.8);backdrop-filter:blur(4px)}
-    .pp-card{position:relative;width:100%;max-width:480px;max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:24px;padding:28px 24px 24px;box-shadow:0 30px 70px rgba(0,0,0,.35);color:#334155}
-    .pp-card .pp-x{position:absolute;top:14px;right:14px;background:#f1f5f9;color:#475569}
-    .pp-card h3{margin:0 40px 8px 0;font-size:1.35rem;font-weight:800;color:#0f172a}
-    .pp-card p{margin:0 0 6px;font-size:.92rem;line-height:1.55;color:#64748b}
-    .pp-list{display:flex;flex-direction:column;gap:10px;margin:16px 0 0;padding:0;list-style:none}
-    .pp-list li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #e2e8f0;border-radius:14px;background:#f8fafc}
-    .pp-list i{width:30px;height:30px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#e0f2fe;color:#0284c7;font-size:.85rem}
-    .pp-list small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#64748b}
-    .pp-list a,.pp-list span{font-size:.95rem;font-weight:600;color:#0f172a;word-break:break-word;text-decoration:none}
-    .pp-list a{color:#0369a1}.pp-list a:hover{text-decoration:underline}
-    .pp-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
-    .pp-chip{font:inherit;font-size:.82rem;font-weight:600;padding:8px 12px;border:1px solid #bae6fd;border-radius:99px;background:#f0f9ff;color:#0369a1;cursor:pointer}
-    .pp-chip:hover{background:#e0f2fe}
-    .pp-note{margin-top:14px;font-size:.82rem;color:#64748b;white-space:pre-wrap}
-    /* Banner giới thiệu (popup) */
-    .pp-card.wb-card{max-width:440px;padding:0;color:#e2e8f0;background:linear-gradient(145deg,#0b2545 0%,#075985 55%,#4f46e5 100%);border:1px solid rgba(255,255,255,.12)}
-    .wb-card .pp-x{z-index:2;background:rgba(255,255,255,.16);color:#fff}
-    .wb-card .pp-x:hover{background:rgba(255,255,255,.3)}
-    .wb{padding:30px 24px 24px;text-align:center}
-    .wb .wb-logo{width:72px;height:72px;border-radius:20px;object-fit:cover;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
-    .wb .wb-title{margin:14px 0 8px;font-size:1.45rem;line-height:1.25;font-weight:800;color:#fff}
-    .wb .wb-title span{background:linear-gradient(90deg,#38bdf8,#a5b4fc,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
-    .wb .wb-quote{margin:0 0 8px;font-size:.92rem;font-style:italic;font-weight:600;color:#7dd3fc}
-    .wb .wb-desc{margin:0 0 18px;font-size:.88rem;line-height:1.55;color:#cbd5e1}
-    .wb .wb-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-    .wb .wb-btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(255,255,255,.1);color:#e2e8f0;font:inherit;font-size:.88rem;font-weight:700;text-decoration:none;cursor:pointer}
-    .wb .wb-btn:hover{background:rgba(255,255,255,.2)}
-    .wb .wb-btn.wb-p{background:#fff;border-color:#fff;color:#0369a1}
-    @media(max-width:480px){.wb .wb-btn{flex:1 1 100%}}
-    /* Banner nhiều bước (giới thiệu -> tính năng -> bảng so sánh), có nút Tiếp theo / Quay lại */
-    .pp-card.wb-card{transition:max-width .25s ease}
-    .pp-card.wb-card.wb-wide{max-width:800px}
-    .wb-step{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overflow-y:auto;overflow-x:hidden}
-    .wb-step .wb{padding-bottom:6px}
-    .wb-sec{padding:28px 24px 6px;text-align:center}
-    .wb-sec small{display:block;font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7dd3fc}
-    .wb-sec h3{margin:6px 0;font-size:1.25rem;line-height:1.3;font-weight:800;color:#fff}
-    .wb-sec p{margin:0;font-size:.85rem;line-height:1.5;color:#cbd5e1}
-    .wb-fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 20px 6px}
-    .wb-fc{padding:14px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
-    .wb-fi{width:36px;height:36px;margin-bottom:8px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);color:#7dd3fc}
-    .wb-indigo .wb-fi{color:#a5b4fc}.wb-cyan .wb-fi{color:#67e8f9}.wb-emerald .wb-fi{color:#6ee7b7}
-    .wb-fc h4{margin:0 0 6px;font-size:.92rem;font-weight:800;color:#fff}
-    .wb-fc ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:.78rem;line-height:1.45;color:#cbd5e1}
-    .wb-fc li::before{content:"\2713";margin-right:6px;font-weight:800;color:#4ade80}
-    .wb-tw{margin:14px 16px 6px;border:1px solid rgba(255,255,255,.18);border-radius:16px;overflow:hidden;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black)}
-    .wb-ts{overflow-x:auto;border-radius:inherit}
-    .wb-tbl{width:100%;min-width:560px;border-collapse:separate;border-spacing:0;text-align:left;font-size:.78rem;line-height:1.45;color:#e2e8f0}
-    .wb-tbl th,.wb-tbl td{padding:10px 12px;vertical-align:top;border-top:1px solid rgba(255,255,255,.12)}
-    .wb-tbl thead th{border-top:0;background:#0f172a;color:#fff;font-size:.7rem;letter-spacing:.04em;text-transform:uppercase}
-    .wb-tbl thead th.wb-pt{background:#0284c7}
-    .wb-tbl tbody th{width:26%;font-weight:700;color:#fff}
-    .wb-tbl td.wb-pt{background:rgba(14,165,233,.16);color:#e0f2fe;font-weight:600}
-    .wb-ok{color:#4ade80;margin-right:4px}.wb-no{color:#f87171;margin-right:4px}.wb-mid{color:#fbbf24;margin-right:4px}
-    .wb-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px 18px}
-    .wb-nav .wb-btn{display:inline-flex;align-items:center;justify-content:center;min-width:110px;padding:10px 16px;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;text-decoration:none}
-    .wb-nav .wb-btn:hover{background:rgba(255,255,255,.2)}
-    .wb-nav .wb-btn.wb-p{background:#fff;border-color:#fff;color:#0369a1}
-    .wb-dots{display:flex;align-items:center;gap:6px}
-    .wb-dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.35);transition:.2s}
-    .wb-dots i.on{width:20px;background:#fff}
-    @media(max-width:560px){.wb-fgrid{grid-template-columns:1fr}.wb-nav .wb-btn{min-width:0;padding:10px 12px}}
-        /* ===== BẮT ĐẦU: Nền trắng mặc định ===== */
-    body{background-color:#fff}
-    #app section[class*="bg-slate-50"],#app section[class*="bg-slate-100"]{background-color:#fff} /* <--- SỬA Ở ĐÂY: các khối xám nhạt thành trắng */
-
-    /* ===== BẮT ĐẦU: Menu trượt bên trái (nằm dưới Navbar, dừng ở mép trên Footer) ===== */
-    #mobile-menu.side-drawer{position:fixed;left:0;right:auto;top:80px;bottom:0;width:280px;max-width:85vw;max-height:none;z-index:40;
-      background:#fff;border:0;border-right:1px solid #e2e8f0;border-radius:0;box-shadow:4px 0 24px rgba(15,23,42,.08);
-      padding:16px 20px;overflow-y:auto;transform:translateX(-100%);visibility:hidden;transition:transform .25s ease,visibility .25s}
-    #mobile-menu.side-drawer.open{transform:none;visibility:visible}
-
-    /* ===== BẮT ĐẦU: Banner Cookie ===== */
-    .ck-bar{position:fixed;z-index:65;left:16px;bottom:16px;max-width:520px;display:flex;align-items:center;gap:16px;padding:14px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 12px 32px rgba(15,23,42,.14);color:#334155;font-size:.85rem;line-height:1.45}
-    .ck-bar[hidden]{display:none}
-    .ck-bar p{margin:0;flex:1}
-    .ck-act{display:flex;gap:8px;flex:none}
-    .ck-act button{font:inherit;font-weight:600;font-size:.85rem;padding:8px 16px;border-radius:99px;cursor:pointer}
-    .ck-no{background:#fff;color:#475569;border:1px solid #cbd5e1}
-    .ck-yes{background:#0284c7;color:#fff;border:1px solid #0284c7}
-    @media(max-width:560px){.ck-bar{left:8px;right:8px;bottom:8px;flex-direction:column;align-items:stretch}.ck-act{justify-content:flex-end}}
-
-    /* ===== BẮT ĐẦU: 2 nút CTA ở mục Các dự án ===== */
-    .home-cta{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 28px}
-    .home-cta .btn{margin-top:0;min-width:190px;text-align:center}
-    /* ===== THÊM MỚI: Tiêu đề trang chủ nổi bật ===== */
-    .hero-sec{background:radial-gradient(ellipse at 50% 0%,#e0f2fe 0,rgba(224,242,254,0) 70%),#fff}
-    .hero-eyebrow{display:inline-block;margin-bottom:14px;padding:6px 14px;border-radius:99px;background:#e0f2fe;color:#0369a1;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-    .hero-title{font-size:clamp(2rem,5.5vw,3.6rem);font-weight:800;line-height:1.12;letter-spacing:-.025em;color:#0f172a;max-width:820px;margin:0 auto}
-    .hero-title span{background:linear-gradient(90deg,#0284c7,#6366f1,#d946ef);-webkit-background-clip:text;background-clip:text;color:transparent}
-    .hero-bar{width:72px;height:5px;border-radius:99px;margin:22px auto 0;background:linear-gradient(90deg,#0ea5e9,#6366f1,#d946ef)}
-
-    /* ===== THÊM MỚI: Trang Video + Bình luận kiểu YouTube (video trái, bình luận phải) ===== */
-    .yt-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;max-width:1500px;margin:0 auto;padding:24px 16px 60px}
-    @media(min-width:1024px){.yt-wrap{grid-template-columns:minmax(0,1fr) 400px;padding:28px 32px 60px;align-items:start}}
-    .yt-main #video{padding:0;background:transparent}
-    .yt-main #video>div{padding-left:0;padding-right:0}
-    .yt-main #video .text-center{text-align:left;margin-left:0}
-    .yt-side{display:flex;flex-direction:column;background:#0f172a;color:#fff;border-radius:20px;overflow:hidden}
-    @media(min-width:1024px){.yt-side{position:sticky;top:96px;max-height:calc(100vh - 116px)}}
-    .yt-comments{display:flex;flex-direction:column;min-height:0;flex:1}
-    .yt-ch{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #1e293b}
-    .yt-ch h3{margin:0;font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px}
-    .yt-ch h3 i{color:#38bdf8}
-    .yt-count{font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:99px;background:rgba(14,165,233,.2);color:#7dd3fc}
-    .yt-refresh{background:none;border:0;color:#94a3b8;cursor:pointer;font-size:.9rem;padding:6px}
-    .yt-refresh:hover{color:#38bdf8}
-    .yt-form{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-bottom:1px solid #1e293b}
-    .yt-ident{display:flex;gap:16px;font-size:.8rem;color:#cbd5e1}
-    .yt-ident label{display:flex;align-items:center;gap:6px;cursor:pointer}
-    .yt-ident input{accent-color:#0ea5e9}
-    .yt-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    #realNameInputs.hidden{display:none}
-    .yt-form input[type=text],.yt-form textarea{width:100%;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:9px 12px;color:#fff;font:inherit;font-size:.85rem}
-    .yt-form input::placeholder,.yt-form textarea::placeholder{color:#64748b}
-    .yt-form input:focus,.yt-form textarea:focus{outline:0;border-color:#0ea5e9}
-    .yt-form textarea{resize:none}
-    .yt-stars{display:flex;align-items:center;gap:4px;color:#fbbf24;font-size:1rem}
-    .yt-stars span{margin-left:auto;font-size:.75rem;font-weight:700;color:#cbd5e1}
-    .yt-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-    .yt-foot .em{background:#1e293b;border:1px solid #334155;border-radius:8px;padding:3px 8px;font-size:.85rem;cursor:pointer;color:#fff}
-    .yt-foot .em:hover{border-color:#0ea5e9}
-    .yt-foot .cc{margin-left:auto;font-size:.7rem;color:#94a3b8;font-family:ui-monospace,monospace}
-    .yt-send{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:8px 18px;background:#0ea5e9;color:#fff;font-weight:700;font-size:.85rem;cursor:pointer}
-    .yt-send:hover{background:#38bdf8}
-    .yt-list{flex:1;min-height:240px;max-height:560px;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
-    @media(min-width:1024px){.yt-list{max-height:none}}
-
-    /* ===== THÊM MỚI: Ảnh minh hoạ trong mục 4.1 - 4.4 ===== */
-    .prob-img{width:100%;max-height:300px;object-fit:cover;border-radius:16px;border:1px solid #e2e8f0;margin:4px 0}
-
-    /* ===== THÊM MỚI: Nút X khung chat nằm chính giữa ===== */
-    #chatPop .ms-hx{display:inline-flex;align-items:center;justify-content:center;font-size:0}
-    #chatPop .ms-hx svg{width:16px;height:16px;display:block}
-
-    /* ===== THÊM MỚI: Nút giao diện tối / ngôn ngữ + giao diện tối ===== */
-    .nav-ico{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:40px;min-width:40px;padding:0 10px;border:0;border-radius:10px;background:#f1f5f9;color:#334155;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
-    .nav-ico:hover{background:#e0f2fe;color:#0284c7}
-    .nav-ico.lang b{font-size:.72rem}
-    html[data-theme=dark]{color-scheme:dark}
-    html[data-theme=dark] body,html[data-theme=dark] #app section[class*="bg-slate-50"],html[data-theme=dark] #app section[class*="bg-slate-100"],html[data-theme=dark] #app section[class*="bg-white"],html[data-theme=dark] .hero-sec{background:#0b1220!important;color:#e2e8f0}
-    html[data-theme=dark] .hero-sec{background:radial-gradient(ellipse at 50% 0%,#0c4a6e 0,rgba(12,74,110,0) 70%),#0b1220!important}
-    html[data-theme=dark] nav.glass-card,html[data-theme=dark] .glass-card{background:rgba(15,23,42,.92)!important;border-color:#1e293b!important}
-    html[data-theme=dark] #mobile-menu.side-drawer,html[data-theme=dark] .pp-chat,html[data-theme=dark] .pp-card,html[data-theme=dark] .ck-bar,html[data-theme=dark] .pp-form,html[data-theme=dark] .pp-form input,html[data-theme=dark] #member-modal>div{background:#111c31;color:#e2e8f0;border-color:#26364f}
-    html[data-theme=dark] .pp-log,html[data-theme=dark] .pp-tabs{background:#0b1220}
-    html[data-theme=dark] .pp-msg,html[data-theme=dark] .pp-list li{background:#16233b;border-color:#26364f;color:#e2e8f0}
-    html[data-theme=dark] .pp-msg.me{background:#0284c7;color:#fff}
-    html[data-theme=dark] .pp-card h3,html[data-theme=dark] .pp-list a,html[data-theme=dark] .pp-list span{color:#f1f5f9}
-    html[data-theme=dark] .pp-card p,html[data-theme=dark] .pp-note,html[data-theme=dark] .pp-empty{color:#94a3b8}
-    html[data-theme=dark] .nav-ico,html[data-theme=dark] .sr-btn,html[data-theme=dark] .pp-card .pp-x,html[data-theme=dark] #mobile-menu-btn{background:#1e293b!important;color:#e2e8f0!important}
-    html[data-theme=dark] .ck-no{background:#1e293b;color:#e2e8f0;border-color:#334155}
-    html[data-theme=dark] [class*="text-slate-900"],html[data-theme=dark] [class*="text-slate-800"],html[data-theme=dark] .hero-title{color:#f1f5f9!important}
-    html[data-theme=dark] [class*="text-slate-700"],html[data-theme=dark] [class*="text-slate-600"]{color:#cbd5e1!important}
-    html[data-theme=dark] [class*="text-slate-500"]{color:#94a3b8!important}
-    html[data-theme=dark] [class*="bg-white"]:not(.wb-card):not(.pp-chat):not(.pp-card),html[data-theme=dark] [class*="bg-slate-50"],html[data-theme=dark] [class*="bg-slate-100"]{background-color:#111c31!important}
-    html[data-theme=dark] [class*="border-slate-"],html[data-theme=dark] .sr-nav,html[data-theme=dark] table,html[data-theme=dark] th,html[data-theme=dark] td{border-color:#26364f!important}
-    html[data-theme=dark] input,html[data-theme=dark] textarea,html[data-theme=dark] select{background:#0b1220;color:#e2e8f0;border-color:#334155}
-    html[data-theme=dark] .sr-nav input{background:transparent}
-    html[data-theme=dark] .hero-eyebrow{background:#0c4a6e;color:#bae6fd}
-    html[data-theme=dark] .prob-img{border-color:#26364f}
-    </style>
-</head>
-    <body class="font-sans text-slate-800 bg-white antialiased w-full min-h-screen overflow-x-hidden flex flex-col"> <!-- <--- SỬA Ở ĐÂY: bg-slate-50 -> bg-white -->
-
-    <!-- MÀN HÌNH CHỜ: hiện ngay khi mở web, tự ẩn khi trang đã sẵn sàng -->
-    <div id="splash" role="status" aria-label="Đang tải"><img src="logo.jpg" onerror="this.onerror=null;this.src='https://i.postimg.cc/tgyk09xn/logo2.jpg'" alt=""><b>PIPE TRAFFIC</b><div class="ring"></div></div>
-
-
-    <!-- BẮT ĐẦU: Thanh điều hướng (Navbar) -->
-    <nav class="fixed top-0 left-0 right-0 z-50 glass-card border-b border-slate-200/80 shadow-sm w-full">
-        <div class="w-full px-4 sm:px-8 lg:px-12">
-            <div class="flex justify-between h-20 items-center w-full">
-                <!-- Nút ☰ + Logo: nằm bên trái -->  <!-- <--- SỬA Ở ĐÂY -->
-                <div class="flex items-center gap-3 shrink-0">
-                    <button id="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Mở menu" aria-controls="mobile-menu" class="text-slate-700 hover:text-slate-900 focus:outline-none p-2 rounded-lg bg-slate-100">
-                        <i id="mobile-menu-icon" class="fa-solid fa-bars text-xl"></i>
-                    </button>
-                    <a href="#/" class="sr-logo flex items-center gap-3 group shrink-0">
-                        <img src="logo.jpg" onerror="this.onerror=null;this.src='https://i.postimg.cc/tgyk09xn/logo2.jpg'" alt="Logo" class="w-11 h-11 rounded-2xl object-cover shadow-md group-hover:scale-105 transition-transform">
-                        <div>
-                            <span class="text-xl font-extrabold tracking-tight text-slate-900 block leading-none">PIPE TRAFFIC</span>
-                            <span class="text-[10px] font-bold text-sky-600 tracking-wider uppercase">Dự Án Nghiên Cứu HCMUS</span>
-                        </div>
-                    </a>
-                </div>
-                <form class="sr-nav" data-srform role="search">
-                    <input id="srNavInput" type="search" name="q" placeholder="Tìm người dùng hoặc dự án…" autocomplete="off" enterkeyhint="search" maxlength="100" aria-label="Tìm kiếm">
-                    <kbd>/</kbd>
-                    <button type="submit" class="sr-go-btn" aria-label="Tìm kiếm"><i class="fa-solid fa-magnifying-glass"></i></button>
-                </form>
-                <div id="authSlot" class="hidden"></div>
-                <div class="sr-right flex items-center gap-2">
-                    <div id="authTop" class="auth-top"></div>
-                    <button type="button" data-chat-open aria-label="Mở khung chat" class="nav-chat w-10 h-10 flex items-center justify-center rounded-lg bg-sky-600 text-white shadow-md shadow-sky-600/30"><i class="fa-solid fa-comment-dots"></i><span class="nav-chat-t">Chat</span></button>
-                    <!-- (đã chuyển nút ☰ sang bên trái) -->  <!-- <--- SỬA Ở ĐÂY -->
-                </div>
-            </div>
-        </div>
-    </nav>
-    <!-- KẾT THÚC: Navbar -->
-
-    <!-- BẮT ĐẦU: Menu trượt bên trái (đặt NGOÀI <nav> để bám đúng vị trí) -->  <!-- <--- THÊM MỚI -->
-    <aside id="mobile-menu" class="side-drawer space-y-3" aria-hidden="true">
-        <a href="#/" onclick="toggleMobileMenu(true)" class="block py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100"><i class="fa-solid fa-folder-open text-sky-500 mr-2"></i> Dự Án</a>
-        <button type="button" data-contact onclick="toggleMobileMenu(true)" class="block w-full text-left py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100"><i class="fa-solid fa-address-book text-sky-500 mr-2"></i> Liên Hệ</button>
-        <div class="mn-h">Bạn</div>
-        <a href="#/saved" onclick="toggleMobileMenu(true)" class="block py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100"><i class="fa-solid fa-bookmark text-sky-500 mr-2"></i> Trang đánh dấu</a>
-        <div id="menuSettings"></div>
-        <div id="authSlotM"></div>
-    </aside>
-    <!-- KẾT THÚC: Menu trượt bên trái -->
-
-    <main id="app" class="flex-1"></main>
-
-    <!-- FOOTER -->
-    <footer class="shrink-0 bg-slate-950 text-slate-400 py-12 border-t border-slate-800 w-full">
-        <div class="w-full px-4 sm:px-8 lg:px-16">
-            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-sky-600 flex items-center justify-center text-white text-base font-extrabold overflow-hidden">
-                        <img src="logo.jpg" onerror="this.onerror=null;this.src='https://i.postimg.cc/tgyk09xn/logo2.jpg'" alt="logo-PT-HCMUS" class="w-full h-full object-cover">
-                    </div>
-                    <div>
-                        <span class="font-extrabold text-white text-base block leading-none">Pipe Traffic - HCMUS</span>
-                        <span class="text-[10px] text-slate-500">Trường Đại học Khoa học Tự nhiên TP.HCM</span>
-                    </div>
-                </div>
-                <p class="text-xs text-slate-500 text-center">
-                    &copy; 2026 Pipe Traffic Team. Tất cả quyền được bảo lưu. &middot; <a href="#" data-contact class="hover:text-sky-400 underline whitespace-nowrap">Liên hệ</a> &middot; <a href="admin.html" class="hover:text-sky-400 underline whitespace-nowrap">Quản trị</a>
-                </p>
-                <div class="flex gap-4 text-slate-400">
-                    <a id="lnkGh" hidden aria-label="GitHub" class="hover:text-sky-400"><i class="fa-brands fa-github text-lg"></i></a>
-                    <a id="lnkFb" hidden aria-label="Facebook" class="hover:text-sky-400"><i class="fa-brands fa-facebook text-lg"></i></a>
-                    <a id="lnkYt" hidden aria-label="YouTube" class="hover:text-sky-400"><i class="fa-brands fa-youtube text-lg"></i></a>
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    
-    <!-- THANH DƯỚI (chỉ điện thoại): Chat · Thông báo · Tài khoản · Giao diện · Ngôn ngữ — thay cho footer -->
-    <nav id="mobbar" class="mobbar" aria-label="Thanh công cụ">
-        <button type="button" data-chat-open class="mb-i" aria-label="Mở khung chat"><i class="fa-solid fa-comment-dots"></i><span>Chat</span></button>
-        <button type="button" id="mbNotify" data-notify class="mb-i" aria-label="Thông báo"><i class="fa-regular fa-bell-slash"></i><span>Thông báo</span></button>
-        <a id="mbAuth" class="mb-i" href="#/login" aria-label="Tài khoản"><i class="fa-solid fa-user"></i><span>Đăng nhập</span></a>
-        <button type="button" data-mb-theme class="mb-i" aria-label="Giao diện sáng / tối"><i class="fa-solid fa-moon"></i><span>Giao diện</span></button>
-        <button type="button" data-mb-lang class="mb-i" aria-label="Ngôn ngữ"><b>VI</b><span>Ngôn ngữ</span></button>
-    </nav>
-
-    <!-- MEMBER DETAILS MODAL -->
-    <div id="member-modal" class="fixed inset-0 z-50 hidden bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-                <div>
-                    <h3 id="modal-name" class="font-extrabold text-lg text-slate-900">Thành Viên</h3>
-                    <p id="modal-role" class="text-xs font-bold text-sky-600 mt-0.5">Vai trò</p>
-                </div>
-                <button onclick="closeMemberModal()" class="text-slate-400 hover:text-slate-600 p-2">
-                    <i class="fa-solid fa-xmark text-xl"></i>
-                </button>
-            </div>
-            <p id="modal-desc" class="text-slate-600 text-sm leading-relaxed"></p>
-            <div class="pt-2 text-right">
-                <button onclick="closeMemberModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs shadow-md">Đóng</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- KHUNG CHAT CHUNG (popup): mở bằng nút Chat cạnh menu -->
-    <div id="chatPop" class="pp-chat" hidden role="dialog" aria-label="Khung chat">
-        <div class="ms-head"><div class="ms-hav" id="chatHav"></div><div class="ms-htx"><b id="chatName">Admin Pipe Traffic</b><small id="chatSub"></small></div><button type="button" class="ms-hx" data-chat-close aria-label="Đóng khung chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button></div>
-        <div class="pp-tabs"><button type="button" data-ct="admin">Admin</button><button type="button" data-ct="ai">Trợ lý</button><button type="button" data-ct="dm">Mọi người</button></div>
-        <div class="pp-log ms-log" id="chatLog"></div>
-        <form class="pp-form" id="chatForm"><input name="t" maxlength="1000" autocomplete="off" placeholder="Nhập tin nhắn…"><button type="submit">Gửi</button></form>
-    </div>
-
-    <!-- BANNER GIỚI THIỆU (popup, hiện 1 lần mỗi phiên): nội dung sửa ở <template id="tpl-hero"> -->
-    <div id="welcome-modal" class="pp-overlay" hidden>
-        <div class="pp-card wb-card" role="dialog" aria-label="Giới thiệu Pipe Traffic">
-            <button type="button" class="pp-x" data-welcome-close aria-label="Đóng">&times;</button>
-            <div id="welcomeBody"></div>
-        </div>
-    </div>
-
-    <!-- POPUP LIÊN HỆ: nội dung sửa trong admin → tab "Video & Liên hệ" -->
-    <div id="contact-modal" class="pp-overlay" hidden>
-        <div class="pp-card" role="dialog" aria-label="Liên hệ">
-            <button type="button" class="pp-x" data-contact-close aria-label="Đóng">&times;</button>
-            <div id="contactBody"></div>
-        </div>
-    </div>
-    <!-- BẮT ĐẦU: Banner Cookie -->  <!-- <--- THÊM MỚI -->
-    <div id="cookie-bar" class="ck-bar" role="dialog" aria-label="Thông báo cookie" hidden>
-        <p>Website dùng bộ nhớ trình duyệt (cookie) để ghi nhớ đăng nhập và cải thiện trải nghiệm.</p>
-        <div class="ck-act">
-            <button type="button" class="ck-no" data-cookie="declined">Từ chối</button>
-            <button type="button" class="ck-yes" data-cookie="accepted">Chấp nhận</button>
-        </div>
-    </div>
-    <!-- KẾT THÚC: Banner Cookie -->
-
-    <div id="toast" class="toast" role="status"></div>
-
-    <!-- NỘI DUNG GỐC: sửa chữ/ảnh/link ở các khối <template> bên dưới -->
-    <template id="tpl-hero">
-    <div class="wb">
-        <img class="wb-logo" src="logo.jpg" alt="Logo Pipe Traffic" onerror="this.onerror=null;this.src='https://i.postimg.cc/tgyk09xn/logo2.jpg'">
-        <h2 class="wb-title">Pipe Traffic – Giao thông <span>đường ống từ trường</span></h2>
-        <p class="wb-quote">"Kết nối không giới hạn – Giải pháp giao thông xanh và thông minh cho tương lai."</p>
-        <p class="wb-desc">Dự án nghiên cứu của sinh viên HCMUS về hệ thống di chuyển và vận chuyển bằng đường ống từ tính, giúp giảm ùn tắc và chi phí hạ tầng đô thị.</p>
-</div>
-    </template>
-
-        <template id="tpl-hero-features">
-    <div class="wb-sec"><small>Đặc Điểm Kỹ Thuật</small><h3>Tính Năng & Tiện Ích Nổi Bật</h3><p>Sự đổi mới toàn diện trong phương thức di chuyển đô thị thế hệ mới.</p></div>
-    <div class="wb-fgrid">
-<div class="wb-fc wb-sky"><span class="wb-fi"><i class="fa-solid fa-magnet"></i></span><h4>Đệm Từ Trường Maglev</h4><ul><li>Lực đẩy từ tính không ma sát</li><li>Di chuyển cực nhanh và êm ái</li><li>Tối ưu tuổi thọ thiết bị</li></ul></div>
-<div class="wb-fc wb-indigo"><span class="wb-fi"><i class="fa-solid fa-house-laptop"></i></span><h4>Kết Nối Tận Hộ Gia Đình</h4><ul><li>Lắp đặt linh hoạt tận cửa nhà</li><li>Kết nối trực tiếp tòa nhà cao tầng</li><li>Loại bỏ thời gian chờ đợi trạm bến</li></ul></div>
-<div class="wb-fc wb-cyan"><span class="wb-fi"><i class="fa-solid fa-microchip"></i></span><h4>AI Điều Hướng Khẩn Cấp</h4><ul><li>Tự đo khoảng cách an toàn thời gian thực</li><li>Giải phóng làn cho xe cấp cứu, cứu hỏa</li><li>Điều phối luồng cabin liên tục không tắc</li></ul></div>
-<div class="wb-fc wb-emerald"><span class="wb-fi"><i class="fa-solid fa-leaf"></i></span><h4>Môi Trường & Đô Thị Xanh</h4><ul><li>Không phát thải khí Carbon</li><li>Giảm thiểu tối đa tiếng ồn đô thị</li><li>Tiết kiệm diện tích giải phóng mặt bằng</li></ul></div>
-    </div>
-    </template>
-
-    <template id="tpl-hero-compare">
-    <div class="wb-sec"><small>Đánh Giá Hạ Tầng</small><h3>Bảng So Sánh Pipe Traffic & Dự Án Metro Truyền Thống</h3><p>Phân tích chi tiết ưu thế vượt trội của hệ thống đường ống từ trường trong đô thị nén.</p></div>
-    <div class="wb-tw"><div class="wb-ts"><table class="wb-tbl"><thead><tr><th>Tiêu Chí Đánh Giá</th><th class="wb-pt">Pipe Traffic (Đề Xuất Dự Án)</th><th>Dự Án Metro Đô Thị Truyền Thống</th></tr></thead>
-<tbody>
-<tr><th scope="row">Khả năng kết nối tận nhà</th><td class="wb-pt"><i class="fa-solid fa-check wb-ok"></i> Trực tiếp tại cổng hộ gia đình / tòa nhà</td><td><i class="fa-solid fa-xmark wb-no"></i> Chỉ đi qua các ga lớn trung tâm cố định</td></tr>
-<tr><th scope="row">Diện tích & Không gian chiếm dụng</th><td class="wb-pt"><i class="fa-solid fa-check wb-ok"></i> Nhỏ gọn, lắp đường ống treo/ngầm đa tầng</td><td><i class="fa-solid fa-xmark wb-no"></i> Cực lớn, đòi hỏi hành lang an toàn đường sắt riêng</td></tr>
-<tr><th scope="row">Chi phí đền bù mặt bằng</th><td class="wb-pt"><i class="fa-solid fa-check wb-ok"></i> Tiết kiệm tối đa nhờ thiết kế mô-đun hóa</td><td><i class="fa-solid fa-xmark wb-no"></i> Chi phí giải tỏa đền bù vô cùng đắt đỏ</td></tr>
-<tr><th scope="row">Tính linh hoạt & AI Khẩn cấp</th><td class="wb-pt"><i class="fa-solid fa-check wb-ok"></i> AI tự động chuyển làn & ưu tiên cứu hộ</td><td><i class="fa-solid fa-minus wb-mid"></i> Tuyến cố định, khó giải phóng làn tức thì</td></tr>
-<tr><th scope="row">Tốc độ điều phối & Vận hành</th><td class="wb-pt"><i class="fa-solid fa-check wb-ok"></i> Vận hành liên tục, không ma sát, cực êm</td><td><i class="fa-solid fa-check wb-ok"></i> Chạy theo giờ cố định, tần suất hạn chế</td></tr>
-</tbody></table></div></div>
-    </template>
-
-    <template id="tpl-specs">
-<section class="py-20 bg-white w-full">
-        <div class="w-full px-4 sm:px-8 lg:px-16">
-            <div class="text-center max-w-4xl mx-auto mb-16">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-sky-600 mb-2">Quy Trình Hoạt Động</h2>
-                <p class="text-3xl sm:text-4xl font-extrabold text-slate-900">Hướng Dẫn Sử Dụng Pipe Traffic Trong 3 Bước</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-10 w-full">
-                <div class="text-center p-8 rounded-3xl bg-slate-50 border border-slate-100 shadow-sm relative z-10 hover:border-sky-300 transition-all">
-                    <div class="w-20 h-20 mx-auto rounded-3xl bg-sky-600 text-white font-extrabold text-3xl flex items-center justify-center shadow-lg shadow-sky-600/30 mb-8">
-                        1
-                    </div>
-                    <h3 class="text-2xl font-bold text-slate-900 mb-4">Đặt Chuyến & Chọn Điểm Đến</h3>
-                    <p class="text-slate-600 text-base leading-relaxed">Người dùng chọn hành trình trên Ứng dụng Pipe Traffic. Cabin trượt từ trường tự động di chuyển đến trạm đường ống tại nhà bạn.</p>
-                </div>
-
-                <div class="text-center p-8 rounded-3xl bg-slate-50 border border-slate-100 shadow-sm relative z-10 hover:border-indigo-300 transition-all">
-                    <div class="w-20 h-20 mx-auto rounded-3xl bg-indigo-600 text-white font-extrabold text-3xl flex items-center justify-center shadow-lg shadow-indigo-600/30 mb-8">
-                        2
-                    </div>
-                    <h3 class="text-2xl font-bold text-slate-900 mb-4">Vào Cabin & Khởi Hành</h3>
-                    <p class="text-slate-600 text-base leading-relaxed">Bước vào cabin trượt tại cổng kết nối. Động cơ từ tính tăng tốc êm ái vào mạng lưới ống trượt đa tầng kết nối các khu vực.</p>
-                </div>
-
-                <div class="text-center p-8 rounded-3xl bg-slate-50 border border-slate-100 shadow-sm relative z-10 hover:border-emerald-300 transition-all">
-                    <div class="w-20 h-20 mx-auto rounded-3xl bg-emerald-600 text-white font-extrabold text-3xl flex items-center justify-center shadow-lg shadow-emerald-600/30 mb-8">
-                        3
-                    </div>
-                    <h3 class="text-2xl font-bold text-slate-900 mb-4">Tự Động Đến Nơi An Toàn</h3>
-                    <p class="text-slate-600 text-base leading-relaxed">AI liên tục tính toán khoảng cách an toàn, đưa cabin cập bến chính xác tại điểm đến target mà không lo kẹt xe.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-    </template>
-
-    <template id="tpl-journey">
-<section id="journey" class="py-20 bg-slate-900 text-white relative w-full">
-        <div class="w-full px-4 sm:px-8 lg:px-16">
-            <div class="text-center max-w-4xl mx-auto mb-16">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-sky-400 mb-2">Nhật Ký Thực Hiện</h2>
-                <p class="text-3xl sm:text-4xl font-extrabold">Nhật Ký Hành Trình (Journey Timeline)</p>
-                <p class="text-slate-400 mt-2">Tiến trình triển khai dự án theo từng tuần của nhóm nghiên cứu Pipe Traffic HCMUS</p>
-            </div>
-
-            <div id="journeyList" class="max-w-6xl mx-auto relative timeline-line">
-                <div class="mb-12 relative z-10 flex flex-col md:flex-row items-center">
-                    <div class="flex items-center justify-start md:justify-end w-full md:w-1/2 md:pr-12 mb-4 md:mb-0">
-                        <div class="bg-slate-800/90 p-8 rounded-3xl border border-slate-700 shadow-xl w-full text-left backdrop-blur-md">
-                            <div class="inline-block px-3.5 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-bold mb-3">
-                                Tuần 1
-                            </div>
-                            <h3 class="text-2xl font-bold text-white mb-3">Khởi Tạo & Định Hình Dự Án</h3>
-                            <ul class="text-sm text-slate-300 space-y-2.5">
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-sky-400 mt-1"></i> Họp nhóm phân công vai trò, thành lập <strong>Hợp đồng nhóm</strong>.</li>
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-sky-400 mt-1"></i> Thống nhất quy tắc làm việc và kênh giao tiếp chung.</li>
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-sky-400 mt-1"></i> <strong>Nguyễn Giàu</strong> đảm nhận thiết kế Logo nhóm.</li>
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-sky-400 mt-1"></i> Brainstorming ý tưởng giải pháp giao thông đường ống từ trường.</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="w-14 h-14 rounded-full bg-sky-500 text-white font-extrabold text-base flex items-center justify-center border-4 border-slate-900 shrink-0 shadow-lg shadow-sky-500/50 my-2 md:my-0">
-                        T1
-                    </div>
-                    <div class="w-full md:w-1/2 md:pl-12"></div>
-                </div>
-
-                <div class="mb-12 relative z-10 flex flex-col md:flex-row items-center">
-                    <div class="w-full md:w-1/2 md:pr-12"></div>
-                    <div class="w-14 h-14 rounded-full bg-indigo-500 text-white font-extrabold text-base flex items-center justify-center border-4 border-slate-900 shrink-0 shadow-lg shadow-indigo-500/50 my-2 md:my-0">
-                        T2
-                    </div>
-                    <div class="flex items-center justify-start w-full md:w-1/2 md:pl-12 mt-4 md:mt-0">
-                        <div class="bg-slate-800/90 p-8 rounded-3xl border border-slate-700 shadow-xl w-full text-left backdrop-blur-md">
-                            <div class="inline-block px-3.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold mb-3">
-                                Tuần 2
-                            </div>
-                            <h3 class="text-2xl font-bold text-white mb-3">Nghiên Cứu & Thiết Kế Giải Pháp</h3>
-                            <ul class="text-sm text-slate-300 space-y-2.5">
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-indigo-400 mt-1"></i> Phân tích bài toán giao thông urban/không gian hẹp đô thị.</li>
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-indigo-400 mt-1"></i> Hoàn thiện cấu trúc nội dung 4 phần: <strong>Abstract, Solution, Methods, Conclusions</strong>.</li>
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-indigo-400 mt-1"></i> Phác thảo sơ đồ đường ống nhiều tầng và tích hợp AI điều hướng.</li>
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-indigo-400 mt-1"></i> Thu thập tư liệu và lên kịch bản kịch tính dựng Video giới thiệu.</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="relative z-10 flex flex-col md:flex-row items-center">
-                    <div class="flex items-center justify-start md:justify-end w-full md:w-1/2 md:pr-12 mb-4 md:mb-0">
-                        <div class="bg-slate-800/90 p-8 rounded-3xl border border-slate-700 shadow-xl w-full text-left backdrop-blur-md">
-                            <div class="inline-block px-3.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold mb-3">
-                                Tuần 3
-                            </div>
-                            <h3 class="text-2xl font-bold text-white mb-3">Xây Dựng Website & Dựng Video</h3>
-                            <ul class="text-sm text-slate-300 space-y-2.5">
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-emerald-400 mt-1"></i> Tạo và hoàn thiện cấu trúc Website nhóm mã nguồn chuẩn trên nền tảng Web.</li>
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-emerald-400 mt-1"></i> Dựng và edit hoàn chỉnh Video demo / giới thiệu dự án.</li>
-                                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-emerald-400 mt-1"></i> Kiểm thử tính năng, rà soát toàn bộ nội dung và chuẩn bị báo cáo hoàn thành.</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="w-14 h-14 rounded-full bg-emerald-500 text-white font-extrabold text-base flex items-center justify-center border-4 border-slate-900 shrink-0 shadow-lg shadow-emerald-500/50 my-2 md:my-0">
-                        T3
-                    </div>
-                    <div class="w-full md:w-1/2 md:pl-12"></div>
-                </div>
-            </div>
-        </div>
-    </section>
-    </template>
-
-    <template id="tpl-problems">
-<section id="problems" class="py-20 bg-slate-50 w-full">
-        <div class="w-full px-4 sm:px-8 lg:px-16">
-            <div class="text-center max-w-4xl mx-auto mb-12">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-sky-600 mb-2">Nội Dung Chuyên Môn</h2>
-                <p class="text-3xl sm:text-4xl font-extrabold text-slate-900">Bài Toán & Giải Pháp (Problems)</p>
-            </div>
-
-            <div class="flex flex-wrap justify-center gap-3 mb-10 w-full">
-                <button onclick="switchTab('abstract')" id="tab-btn-abstract" class="tab-btn px-8 py-3.5 rounded-2xl font-bold text-sm transition-all bg-sky-600 text-white shadow-lg shadow-sky-600/30">4.1 Abstract</button>
-                <button onclick="switchTab('solution')" id="tab-btn-solution" class="tab-btn px-8 py-3.5 rounded-2xl font-bold text-sm transition-all bg-white text-slate-600 hover:text-sky-600 border border-slate-200">4.2 Solution</button>
-                <button onclick="switchTab('methods')" id="tab-btn-methods" class="tab-btn px-8 py-3.5 rounded-2xl font-bold text-sm transition-all bg-white text-slate-600 hover:text-sky-600 border border-slate-200">4.3 Methods</button>
-                <button onclick="switchTab('conclusions')" id="tab-btn-conclusions" class="tab-btn px-8 py-3.5 rounded-2xl font-bold text-sm transition-all bg-white text-slate-600 hover:text-sky-600 border border-slate-200">4.4 Conclusions</button>
-            </div>
-
-            <div class="w-full bg-white border border-slate-200 rounded-3xl p-8 sm:p-12 shadow-sm min-h-[300px]">
-                <div id="tab-abstract" class="tab-content space-y-6">
-                    <div class="flex items-center gap-3 text-sky-600 text-xl font-extrabold border-b border-slate-100 pb-4">
-                        <i class="fa-solid fa-file-contract"></i> 4.1 Tóm Tắt Đề Tài (Abstract)
-                        <img class="prob-img" src="https://tl.cdnchinhphu.vn/thumb_w/640/344445545208135680/2025/10/22/kh18-17368227506021819235685-27-0-443-665-crop-17368227538791951693190-1761100786782774834379.jpg" alt="Ùn tắc giao thông đô thị" loading="lazy" referrerpolicy="no-referrer"> <!-- <--- THÊM MỚI -->
-                    </div>
-                    <p class="text-slate-700 text-lg leading-relaxed">
-                        Hiện nay, các đô thị lớn phải đối mặt với tình trạng tắc nghẽn giao thông nghiêm trọng và quỹ đất hạ tầng vô cùng hạn hẹp. <strong class="text-slate-900">Pipe Traffic</strong> là đề xuất về một hệ thống phương tiện giao thông chạy bằng <strong class="text-sky-600">từ trường (magnetic levitation/propulsion)</strong> được lắp đặt trực tiếp tại các hộ gia đình và tòa nhà.
-                    </p>
-                    <p class="text-slate-600 text-base leading-relaxed">
-                        Hệ thống giúp di chuyển nhanh chóng, an toàn, không phát thải và tối ưu hóa diện tích không gian đô thị nén.
-                    </p>
-                </div>
-
-                <div id="tab-solution" class="tab-content hidden space-y-6">
-                    <div class="flex items-center gap-3 text-indigo-600 text-xl font-extrabold border-b border-slate-100 pb-4">
-                        <i class="fa-solid fa-lightbulb"></i> 4.2 Giải Pháp Đột Phá (Solution)
-                        <img class="prob-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkGyMbgU01HLqeLc8JRWQBZSd58RckbHaA4jBJwkO4GO5N39ezLiKOSw0&amp;s=10" alt="Giải pháp giao thông" loading="lazy" referrerpolicy="no-referrer"> <!-- <--- THÊM MỚI -->
-                    </div>
-                    <ul class="space-y-4 text-slate-700 text-base">
-                        <li class="flex items-start gap-4">
-                            <i class="fa-solid fa-circle-check text-sky-500 text-xl mt-1"></i>
-                            <span><strong class="text-slate-900">Cấu trúc ống trượt đa tầng:</strong> Đường ống trượt chạy bằng lực từ tính được chia thành nhiều tầng riêng biệt, kết nối linh hoạt từ nhà này sang nhà khác hoặc từ hộ gia đình đến các trục chính đô thị.</span>
-                        </li>
-                        <li class="flex items-start gap-4">
-                            <i class="fa-solid fa-circle-check text-sky-500 text-xl mt-1"></i>
-                            <span><strong class="text-slate-900">Tối ưu không gian hẹp & Chi phí:</strong> Không tốn diện tích giải phóng mặt bằng hay chi phí xây dựng đường ray/đường nhựa truyền thống đắt đỏ.</span>
-                        </li>
-                        <li class="flex items-start gap-4">
-                            <i class="fa-solid fa-circle-check text-sky-500 text-xl mt-1"></i>
-                            <span><strong class="text-slate-900">Tích hợp Trí tuệ nhân tạo (AI):</strong> Tự động tính toán khoảng cách an toàn, điều phối luồng xe chạy liên tục. Đồng thời tự động ưu tiên làn đường và giải phóng lộ trình trong trường hợp khẩn cấp (cấp cứu, cứu hỏa, lực lượng chức năng).</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <div id="tab-methods" class="tab-content hidden space-y-6">
-                    <div class="flex items-center gap-3 text-emerald-600 text-xl font-extrabold border-b border-slate-100 pb-4">
-                        <i class="fa-solid fa-gears"></i> 4.3 Phương Pháp Triển Khai (Methods)
-                        <img class="prob-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZLN4aJUzL_2e8C8SOT_rY0l9oXtQZ8YBAOmBFXw98Fcw2q99pjHWSornq&amp;s=10" alt="Phương pháp triển khai" loading="lazy" referrerpolicy="no-referrer"> <!-- <--- THÊM MỚI -->
-                    </div>
-                    <ul class="space-y-4 text-slate-700 text-base">
-                        <li class="flex items-start gap-4">
-                            <i class="fa-solid fa-shield-halved text-emerald-500 text-xl mt-1"></i>
-                            <span><strong class="text-slate-900">Quy hoạch & Xây dựng:</strong> Tiến hành đào và thi công hệ thống đường ống ngầm/trên cao dưới sự giám sát và cấp phép của <strong>Bộ Xây dựng</strong> và các cơ quan quản lý giao thông.</span>
-                        </li>
-                        <li class="flex items-start gap-4">
-                            <i class="fa-solid fa-piggy-bank text-emerald-500 text-xl mt-1"></i>
-                            <span><strong class="text-slate-900">Tiết kiệm chi phí:</strong> Sử dụng vật liệu mô-đun hóa hiện đại, sản xuất hàng loạt giúp giảm giá thành lắp đặt.</span>
-                        </li>
-                        <li class="flex items-start gap-4">
-                            <i class="fa-solid fa-triangle-exclamation text-emerald-500 text-xl mt-1"></i>
-                            <span><strong class="text-slate-900">An toàn & Luật định:</strong> Tuân thủ chặt chẽ các nguyên tắc và quy chuẩn an toàn giao thông hiện hành, tích hợp hệ thống hãm từ tính khẩn cấp và cảm biến đa điểm.</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <div id="tab-conclusions" class="tab-content hidden space-y-6">
-                    <div class="flex items-center gap-3 text-cyan-600 text-xl font-extrabold border-b border-slate-100 pb-4">
-                        <i class="fa-solid fa-flag-checkered"></i> 4.4 Kết Luận (Conclusions)
-                        <img class="prob-img" src="https://img.magnific.com/hinh-chup-mien-phi/cac-toa-nha-trung-tam-thanh-pho-los-angeles-vao-ban-dem_649448-298.jpg?semt=ais_hybrid&amp;w=740&amp;q=80" alt="Đô thị về đêm" loading="lazy" referrerpolicy="no-referrer"> <!-- <--- THÊM MỚI -->
-                    </div>
-                    <p class="text-slate-700 text-lg leading-relaxed">
-                        Dự án <strong class="text-slate-900">Pipe Traffic</strong> đem đến một góc nhìn đột phá cho tương lai hạ tầng giao thông đô thị.
-                    </p>
-                    <p class="text-slate-600 text-base leading-relaxed">
-                        Việc ứng dụng công nghệ từ trường kết hợp cùng AI quản lý luồng chạy không chỉ giải quyết triệt để bài toán kẹt xe và diện tích đô thị hẹp, mà còn tạo ra phương thức di chuyển xanh, bền vững và tiết kiệm tối đa chi phí xây dựng cho xã hội.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </section>
-    </template>
-
-    <template id="tpl-team">
-<section id="team" class="py-20 bg-white w-full">
-        <div class="w-full px-4 sm:px-8 lg:px-16">
-            <div class="text-center max-w-4xl mx-auto mb-16">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-sky-600 mb-2">Đội Ngũ Phát Triển</h2>
-                <p class="text-3xl font-extrabold text-slate-900">Thành Viên Nhóm & Hợp Đồng Quy Tắc</p>
-                <p class="text-slate-600 mt-2">Đại học Khoa học Tự nhiên - ĐHQG TP.HCM (HCMUS)</p>
-            </div>
-
-            <div id="teamGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-16 w-full">
-                <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center hover:shadow-xl transition-all group flex flex-col justify-between">
-                    <div>
-                        <img src="https://i.postimg.cc/qqd6Sfps/Anh-Giau.jpg" alt="Nguyễn Giàu" class="w-20 h-20 mx-auto rounded-full object-cover mb-4 shadow-md group-hover:scale-105 transition-transform border-2 border-sky-400">
-                        <h3 class="font-bold text-slate-900 text-base">Nguyễn Giàu</h3>
-                        <p class="text-xs font-semibold text-sky-600 mt-1">Design Lead & Graphic</p>
-                        <p class="text-[11px] text-slate-500 mt-2 line-clamp-2">Thiết kế Logo nhóm, làm mind map, thuyết trình mind map.</p>
-                    </div>
-                    <button onclick="openMemberModal('Nguyễn Giàu', 'Design Lead & Graphic Specialist', 'Thiết kế Logo nhóm, nhận diện thương hiệu, chịu trách nhiệm thiết kế giao diện đồ họa cho dự án Pipe Traffic.')" class="mt-4 text-xs font-bold text-sky-600 hover:underline flex items-center justify-center gap-1 mx-auto">
-                        Chi tiết <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                    </button>
-                </div>
-
-                <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center hover:shadow-xl transition-all group flex flex-col justify-between">
-                    <div>
-                        <img src="https://i.postimg.cc/x1sHCF3s/Hoang-Quan.jpg" alt="Huỳnh Hoàng Quân" class="w-20 h-20 mx-auto rounded-full object-cover mb-4 shadow-md group-hover:scale-105 transition-transform border-2 border-indigo-400">
-                        <h3 class="font-bold text-slate-900 text-base">Huỳnh Hoàng Quân</h3>
-                        <p class="text-xs font-semibold text-indigo-600 mt-1">Technical & Web Dev</p>
-                        <p class="text-[11px] text-slate-500 mt-2 line-clamp-2">Cấu hình & dựng cấu trúc Website, làm mind map.</p>
-                    </div>
-                    <button onclick="openMemberModal('Huỳnh Hoàng Quân', 'Technical & Web Developer', 'Cấu hình và dựng cấu trúc Website nhóm, tích hợp các nội dung công nghệ và tương tác.')" class="mt-4 text-xs font-bold text-indigo-600 hover:underline flex items-center justify-center gap-1 mx-auto">
-                        Chi tiết <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                    </button>
-                </div>
-
-                <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center hover:shadow-xl transition-all group flex flex-col justify-between">
-                    <div>
-                        <img src="https://i.postimg.cc/h4x9rsKh/Khanh.jpg" alt="Gia Khánh" class="w-20 h-20 mx-auto rounded-full object-cover mb-4 shadow-md group-hover:scale-105 transition-transform border-2 border-cyan-400">
-                        <h3 class="font-bold text-slate-900 text-base">Gia Khánh</h3>
-                        <p class="text-xs font-semibold text-cyan-600 mt-1">Research & Content</p>
-                        <p class="text-[11px] text-slate-500 mt-2 line-clamp-2">Chủ ý tưởng Pipe Traffic, làm mind map, phát triển dự án.</p>
-                    </div>
-                    <button onclick="openMemberModal('Gia Khánh', 'Research & Content Specialist', 'Thu thập tài liệu chuyên môn, biên soạn nội dung 4 phần: Abstract, Solution, Methods và Conclusions.')" class="mt-4 text-xs font-bold text-cyan-600 hover:underline flex items-center justify-center gap-1 mx-auto">
-                        Chi tiết <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                    </button>
-                </div>
-
-                <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center hover:shadow-xl transition-all group flex flex-col justify-between">
-                    <div>
-                        <img src="https://i.postimg.cc/x8rLQJ32/Thuy-Lam.jpg" alt="Thùy Lâm" class="w-20 h-20 mx-auto rounded-full object-cover mb-4 shadow-md group-hover:scale-105 transition-transform border-2 border-rose-400">
-                        <h3 class="font-bold text-slate-900 text-base">Thùy Lâm</h3>
-                        <p class="text-xs font-semibold text-rose-600 mt-1">Media & Video Producer</p>
-                        <p class="text-[11px] text-slate-500 mt-2 line-clamp-2">Biên bản họp, dựng video demo và hậu kỳ truyền thông, mind map.</p>
-                    </div>
-                    <button onclick="openMemberModal('Thùy Lâm', 'Media & Video Producer', 'Lên kịch bản chi tiết phân cảnh, dựng video demo và thực hiện công tác hậu kỳ nội dung truyền thông dự án.')" class="mt-4 text-xs font-bold text-rose-600 hover:underline flex items-center justify-center gap-1 mx-auto">
-                        Chi tiết <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                    </button>
-                </div>
-
-                <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center hover:shadow-xl transition-all group flex flex-col justify-between">
-                    <div>
-                        <img src="https://i.postimg.cc/TPCbKNqv/Trong-Phuc.png" alt="Trọng Phúc" class="w-20 h-20 mx-auto rounded-full object-cover mb-4 shadow-md group-hover:scale-105 transition-transform border-2 border-emerald-400">
-                        <h3 class="font-bold text-slate-900 text-base">Trọng Phúc</h3>
-                        <p class="text-xs font-semibold text-emerald-600 mt-1">Project Manager</p>
-                        <p class="text-[11px] text-slate-500 mt-2 line-clamp-2">Điều phối tiến độ, Hợp đồng nhóm, Quy tắc & tổng hợp tài liệu.</p>
-                    </div>
-                    <button onclick="openMemberModal('Trọng Phúc', 'Project Manager & Documentation', 'Điều phối tiến độ công việc, xây dựng Hợp đồng thành lập nhóm, Quy tắc giao tiếp và tổng hợp toàn bộ tài liệu dự án.')" class="mt-4 text-xs font-bold text-emerald-600 hover:underline flex items-center justify-center gap-1 mx-auto">
-                        Chi tiết <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div class="bg-slate-900 text-white rounded-3xl p-8 sm:p-12 shadow-2xl space-y-8 w-full">
-                <div class="border-b border-slate-800 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <h3 class="text-2xl font-extrabold text-white">3.2 Hợp Đồng Thành Lập, Quy Tắc & Kế Hoạch Giao Tiếp Nhóm</h3>
-                        <p class="text-slate-400 text-sm mt-1">Cam kết làm việc chuyên nghiệp của sinh viên Trường Đại học Khoa học Tự nhiên.</p>
-                    </div>
-                    <span class="px-4 py-2 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 text-xs font-bold self-start md:self-auto">HCMUS Pipe Traffic Charter</span>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
-                    <div class="bg-slate-800/80 p-6 rounded-2xl border border-slate-700/80 space-y-3">
-                        <div class="flex items-center gap-2 text-sky-400 font-bold text-sm uppercase tracking-wider">
-                            <i class="fa-solid fa-file-contract text-base"></i> A. Hợp Đồng Thành Lập Nhóm
-                        </div>
-                        <ul class="text-xs text-slate-300 space-y-2">
-                            <li><strong>Tên dự án:</strong> Pipe Traffic - HCMUS</li>
-                            <li><strong>Mục tiêu chung:</strong> Hoàn thành xuất sắc bài tập nhóm, xây dựng nguyên mẫu ý tưởng dự án thực tế, đúng thời hạn 100%.</li>
-                            <li class="pt-1"><strong>Cam kết thành viên:</strong></li>
-                            <li class="pl-2 flex items-start gap-1.5"><i class="fa-solid fa-circle text-[6px] text-sky-400 mt-1.5"></i> Tham gia đầy đủ các buổi họp online & offline.</li>
-                            <li class="pl-2 flex items-start gap-1.5"><i class="fa-solid fa-circle text-[6px] text-sky-400 mt-1.5"></i> Tôn trọng ý kiến đóng góp, thảo luận tinh thần xây dựng.</li>
-                            <li class="pl-2 flex items-start gap-1.5"><i class="fa-solid fa-circle text-[6px] text-sky-400 mt-1.5"></i> Đảm bảo chất lượng công việc đúng cam kết deadline.</li>
-                        </ul>
-                    </div>
-
-                    <div class="bg-slate-800/80 p-6 rounded-2xl border border-slate-700/80 space-y-3">
-                        <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm uppercase tracking-wider">
-                            <i class="fa-solid fa-gavel text-base"></i> B. Quy Tắc Làm Việc Nhóm
-                        </div>
-                        <ol class="text-xs text-slate-300 space-y-2 list-decimal pl-4">
-                            <li><strong>Đúng hạn (Punctuality):</strong> Nộp sản phẩm trước deadline ít nhất 6 tiếng để kiểm tra chéo.</li>
-                            <li><strong>Minh bạch (Transparency):</strong> Khó khăn phát sinh phải thông báo ngay lên kênh chung trong vòng 12 tiếng.</li>
-                            <li><strong>Đóng góp tích cực:</strong> Mỗi thành viên bắt buộc đưa ra ít nhất 1 ý kiến đóng góp trong mỗi buổi họp.</li>
-                            <li><strong>Thẩm quyền quyết định:</strong> Đa số bỏ phiếu; trường hợp hòa, Project Manager ra quyết định cuối cùng.</li>
-                        </ol>
-                    </div>
-
-                    <div class="bg-slate-800/80 p-6 rounded-2xl border border-slate-700/80 space-y-3">
-                        <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm uppercase tracking-wider">
-                            <i class="fa-solid fa-comments text-base"></i> C. Kế Hoạch Giao Tiếp
-                        </div>
-                        <ul class="text-xs text-slate-300 space-y-2">
-                            <li><strong>Kênh trao đổi chính:</strong> Zalo / Discord Group (Nhắn tin hàng ngày, thông báo gấp).</li>
-                            <li><strong>Quản lý tài liệu & Task:</strong> Google Drive (Lưu trữ), Trello / Notion (Theo dõi tiến độ).</li>
-                            <li class="pt-1"><strong>Lịch họp định kỳ:</strong></li>
-                            <li class="pl-2 flex items-start gap-1.5"><i class="fa-solid fa-clock text-emerald-400 mt-1"></i> <em>Check-in Online:</em> 21:00 Thứ Tư hàng tuần (30 phút).</li>
-                            <li class="pl-2 flex items-start gap-1.5"><i class="fa-solid fa-clock text-emerald-400 mt-1"></i> <em>Họp Tổng kết:</em> 14:00 Chủ Nhật hàng tuần.</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-    </template>
-
-        <template id="tpl-comments">
-<section id="comments" class="yt-comments"> <!-- <--- SỬA Ở ĐÂY: viết lại gọn cho cột bên phải -->
-    <div class="yt-ch">
-        <h3><i class="fa-solid fa-comments"></i> Bình luận <span id="commentBadgeCount" class="yt-count">0</span></h3>
-        <button type="button" onclick="loadCommentsFromSheet()" class="yt-refresh" aria-label="Làm mới bình luận" title="Làm mới"><i class="fa-solid fa-rotate"></i></button>
-    </div>
-
-    <form id="commentForm" onsubmit="handleCommentSubmit(event)" class="yt-form">
-        <div class="yt-ident">
-            <label><input type="radio" name="identityMode" value="real" checked onchange="toggleIdentityFields()"> Tên thật</label>
-            <label><input type="radio" name="identityMode" value="anonymous" onchange="toggleIdentityFields()"> Ẩn danh</label>
-        </div>
-        <div id="realNameInputs" class="yt-two">
-            <input type="text" id="commenterName" placeholder="Họ & tên *">
-            <input type="text" id="commenterRole" placeholder="Vai trò (tuỳ chọn)">
-        </div>
-        <div class="yt-stars">
-            <i class="fa-solid fa-star star-btn" onclick="setRating(1)"></i>
-            <i class="fa-solid fa-star star-btn" onclick="setRating(2)"></i>
-            <i class="fa-solid fa-star star-btn" onclick="setRating(3)"></i>
-            <i class="fa-solid fa-star star-btn" onclick="setRating(4)"></i>
-            <i class="fa-solid fa-star star-btn" onclick="setRating(5)"></i>
-            <span id="ratingValueText">5/5 Sao</span>
-        </div>
-        <textarea id="commentText" rows="3" maxlength="500" oninput="updateCharCount()" placeholder="Viết bình luận hoặc góp ý cho Pipe Traffic..."></textarea>
-        <div class="yt-foot">
-            <button type="button" class="em" onclick="addEmoji('🚀')">🚀</button>
-            <button type="button" class="em" onclick="addEmoji('💡')">💡</button>
-            <button type="button" class="em" onclick="addEmoji('👏')">👏</button>
-            <button type="button" class="em" onclick="addEmoji('❓')">❓</button>
-            <span id="charCount" class="cc">0/500</span>
-            
-        </div>
-    </form>
-
-    <div id="commentsContainer" class="yt-list custom-scrollbar"><!-- bình luận hiện ở đây (JS tự điền) --></div>
-</section>
-    </template>
-
-    <template id="tpl-faq">
-<section id="faq" class="py-20 bg-white w-full">
-        <div class="w-full px-4 sm:px-8 lg:px-16">
-            <div class="text-center max-w-4xl mx-auto mb-16">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-sky-600 mb-2">Đánh Giá & Giải Đáp</h2>
-                <p class="text-3xl font-extrabold text-slate-900">Review Chuyên Gia & Câu Hỏi Thường Gặp</p>
-            </div>
-
-            <div id="reviewList" class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16 w-full">
-                <div class="p-8 rounded-3xl bg-slate-50 border border-slate-200">
-                    <div class="flex text-amber-400 gap-1 text-base mb-4">
-                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-                    </div>
-                    <p class="text-slate-700 text-sm sm:text-base leading-relaxed mb-6">"Ý tưởng lắp đặt đường ống trượt từ trường tận hộ gia đình mang tính tiên phong rất cao cho không gian hẹp đô thị."</p>
-                    <div class="font-bold text-slate-900 text-base">TS. Nguyễn Gia Khánh</div>
-                    <p class="text-xs text-slate-500">Chuyên gia Quy hoạch Hạ tầng</p>
-                </div>
-
-                <div class="p-8 rounded-3xl bg-slate-50 border border-slate-200">
-                    <div class="flex text-amber-400 gap-1 text-base mb-4">
-                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-                    </div>
-                    <p class="text-slate-700 text-sm sm:text-base leading-relaxed mb-6">"Việc kết hợp AI điều hướng khẩn cấp giúp loại bỏ hoàn toàn hiện tượng ùn tắc và đảm bảo an toàn tuyệt đối."</p>
-                    <div class="font-bold text-slate-900 text-base">Trọng Phúc</div>
-                    <p class="text-xs text-slate-500">Kỹ sư Giao thông Đô thị</p>
-                </div>
-
-                <div class="p-8 rounded-3xl bg-slate-50 border border-slate-200">
-                    <div class="flex text-amber-400 gap-1 text-base mb-4">
-                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-                    </div>
-                    <p class="text-slate-700 text-sm sm:text-base leading-relaxed mb-6">"Tiết kiệm chi phí đền bù giải phóng mặt bằng so với dự án Metro truyền thống là điểm cộng lớn nhất."</p>
-                    <div class="font-bold text-slate-900 text-base">Lê Hoàng Nam</div>
-                    <p class="text-xs text-slate-500">Đại diện Quỹ Đầu Tư Công Nghệ</p>
-                </div>
-            </div>
-
-            <div id="faqList" class="w-full max-w-5xl mx-auto space-y-4">
-                <div class="bg-slate-50 rounded-2xl border border-slate-200 p-6">
-                    <h3 class="font-bold text-slate-900 text-lg mb-2">1. Hệ thống đường ống trượt từ trường hoạt động như thế nào tại nhà?</h3>
-                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed">Đường ống trượt từ tính được lắp đặt mô-đun hóa nối trực tiếp tới cổng hộ gia đình hoặc tầng kỹ thuật tòa nhà. Cabin di chuyển nhờ lực đẩy đệm từ không ma sát.</p>
-                </div>
-                <div class="bg-slate-50 rounded-2xl border border-slate-200 p-6">
-                    <h3 class="font-bold text-slate-900 text-lg mb-2">2. Thuật toán AI xử lý tình huống khẩn cấp ra sao?</h3>
-                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed">AI liên tục đo khoảng cách an toàn thời gian thực giữa các cabin. Khi có tín hiệu ưu tiên (cấp cứu, cứu hỏa), AI tự động di chuyển các cabin thường sang tầng ống phụ để mở lộ trình trống ngay lập tức.</p>
-                </div>
-                <div class="bg-slate-50 rounded-2xl border border-slate-200 p-6">
-                    <h3 class="font-bold text-slate-900 text-lg mb-2">3. Dự án tuân thủ theo cơ quan quản lý nào?</h3>
-                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed">Toàn bộ phương pháp triển khai thi công đường ống ngầm/trên cao đều được thiết kế tuân thủ nghiêm ngặt theo các quy chuẩn an toàn do <strong>Bộ Xây dựng</strong> cấp phép.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-    </template>
-
-    <template id="tpl-comments">
-<section id="comments" class="py-20 bg-slate-900 text-white w-full border-t border-slate-800">
-        <div class="w-full px-4 sm:px-8 lg:px-16">
-            <div class="text-center max-w-4xl mx-auto mb-14">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-3">
-                    <i class="fa-solid fa-comments"></i> Tương Tác Cùng Nhóm Nghiên Cứu
-                </div>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Góp Ý & Bình Luận Cho Dự Án Pipe Traffic</h2>
-                <p class="text-slate-400 mt-2">Mọi nhận xét của bạn sẽ đóng góp quan trọng cho sự phát triển của giải pháp giao thông đường ống.</p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 w-full items-start">
-                <div class="lg:col-span-5 bg-slate-800/90 border border-slate-700/80 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl space-y-6">
-                    <div class="flex items-center justify-between border-b border-slate-700 pb-4">
-                        <h3 class="text-xl font-bold text-white flex items-center gap-2">
-                            <i class="fa-solid fa-pen-to-square text-sky-400"></i> Bảng Đóng Góp Ý Kiến
-                        </h3>
-                        <span class="text-xs text-slate-400 font-mono">Công khai / Ẩn danh</span>
-                    </div>
-
-                    <form id="commentForm" onsubmit="handleCommentSubmit(event)" class="space-y-5">
-                        <div>
-                            <label class="block text-xs font-bold uppercase text-slate-400 tracking-wider mb-2">Chế độ danh tính</label>
-                            <div class="grid grid-cols-2 gap-3">
-                                <label class="flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-700 bg-slate-900/60 cursor-pointer hover:border-sky-500 transition-all">
-                                    <input type="radio" name="identityMode" value="real" checked onchange="toggleIdentityFields()" class="accent-sky-500">
-                                    <span class="text-xs font-bold text-white"><i class="fa-solid fa-user text-sky-400 mr-1"></i> Tên Thật</span>
-                                </label>
-                                <label class="flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-700 bg-slate-900/60 cursor-pointer hover:border-sky-500 transition-all">
-                                    <input type="radio" name="identityMode" value="anonymous" onchange="toggleIdentityFields()" class="accent-sky-500">
-                                    <span class="text-xs font-bold text-slate-300"><i class="fa-solid fa-user-ninja text-indigo-400 mr-1"></i> Ẩn Danh</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div id="realNameInputs" class="space-y-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-1">Họ & Tên <span class="text-red-400">*</span></label>
-                                <input type="text" id="commenterName" placeholder="Nhập tên của bạn..." class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-colors">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-1">Email / Vai trò (Tùy chọn)</label>
-                                <input type="text" id="commenterRole" placeholder="Ví dụ: Sinh viên HCMUS, Kỹ sư, Khách..." class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-colors">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold uppercase text-slate-400 tracking-wider mb-2">Đánh giá mức độ khả thi</label>
-                            <div class="flex items-center gap-2 bg-slate-900/80 p-3 rounded-xl border border-slate-700 text-amber-400 text-xl cursor-pointer">
-                                <i class="fa-solid fa-star star-btn" onclick="setRating(1)"></i>
-                                <i class="fa-solid fa-star star-btn" onclick="setRating(2)"></i>
-                                <i class="fa-solid fa-star star-btn" onclick="setRating(3)"></i>
-                                <i class="fa-solid fa-star star-btn" onclick="setRating(4)"></i>
-                                <i class="fa-solid fa-star star-btn" onclick="setRating(5)"></i>
-                                <span id="ratingValueText" class="text-xs font-bold text-slate-300 ml-auto">5/5 Sao</span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex justify-between items-center mb-1">
-                                <label class="block text-xs font-semibold text-slate-300">Nội dung bình luận <span class="text-red-400">*</span></label>
-                                <span id="charCount" class="text-[11px] text-slate-400 font-mono">0/500</span>
-                            </div>
-                            <textarea id="commentText" rows="4" maxlength="500" oninput="updateCharCount()" placeholder="Nhập nhận xét, câu hỏi hoặc ý kiến đóng góp cho Pipe Traffic..." class="w-full bg-slate-900/80 border border-slate-700 rounded-xl p-4 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-colors resize-none"></textarea>
-                        </div>
-
-                        <div class="flex flex-wrap gap-2 pt-1">
-                            <button type="button" onclick="addEmoji('🚀')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs hover:border-sky-500">🚀 Đột phá</button>
-                            <button type="button" onclick="addEmoji('💡')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs hover:border-sky-500">💡 Ý tưởng hay</button>
-                            <button type="button" onclick="addEmoji('👏')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs hover:border-sky-500">👏 Ủng hộ</button>
-                            <button type="button" onclick="addEmoji('❓')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs hover:border-sky-500">❓ Thắc mắc</button>
-                        </div>
-
-                        
-                    </form>
-                </div>
-
-                <div class="lg:col-span-7 space-y-6">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-                        <h3 class="text-xl font-bold text-white flex items-center gap-3">
-                            <i class="fa-solid fa-comments text-sky-400"></i> Ý Kiến Đóng Góp Từ Cộng Đồng
-                            <span id="commentBadgeCount" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">0</span>
-                        </h3>
-                        <button onclick="loadCommentsFromSheet()" class="text-xs text-slate-400 hover:text-sky-400 transition-colors">
-                            <i class="fa-solid fa-rotate mr-1"></i> Làm mới dữ liệu
-                        </button>
-                    </div>
-
-                    <div id="commentsContainer" class="space-y-4 max-h-[750px] overflow-y-auto pr-2 custom-scrollbar">
-                        <!-- Items rendered via JS -->
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-    </template>
-
-    <!-- BẮT ĐẦU: Tiêu đề đầu trang chủ (tối giản) -->  <!-- <--- SỬA Ở ĐÂY -->
-    <template id="tpl-cta">
-<section id="cta" class="hero-sec pt-32 pb-10 w-full"> <!-- <--- SỬA Ở ĐÂY -->
-        <div class="w-full px-4 sm:px-8 lg:px-16 text-center">
-            <span class="hero-eyebrow">Dự án nghiên cứu · HCMUS</span>
-            <h2 class="hero-title">Cùng Tiên Phong <span>Tương Lai Giao Thông Thông Minh</span></h2>
-            <div class="hero-bar"></div>
-        </div>
-    </section>
-    </template>
-    <!-- KẾT THÚC: Tiêu đề đầu trang chủ -->
-
-    <script src="config.js"></script>
-    <script src="i18n.js?v=19"></script>
-    <script src="store.js?v=20"></script>
-    <script src="script.js?v=22"></script>
-    <script src="content.js?v=19"></script>
-    <script src="botintents.js?v=19"></script>
-    <script src="bot.js?v=19"></script>
-    <script src="attach.js?v=20"></script>
-    <script src="comments.js?v=19"></script>
-    <script src="messenger.js?v=20"></script>
-    <script src="search.js?v=20"></script>
-    <script src="pweye.js?v=20"></script>
-    <script src="social.js?v=22"></script>
-    <script src="dm.js?v=20"></script>
-    <script src="extras.js?v=20"></script>
-    <script src="app.js?v=22"></script>
-</body>
-</html>
+/* ===== SPA: định tuyến + trang Dự án / Đăng nhập + popup chat / Liên hệ (dùng chung hàm tiện ích trong script.js) ===== */
+const app = $('#app');
+const fmt = t => new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+const tpl = id => { const t = document.getElementById(id); return t ? t.innerHTML : ''; };
+const wrap = h => { app.innerHTML = `<div class="pt-app max-w-5xl mx-auto px-4 pt-28 pb-20 min-h-[70vh]">${h}</div>`; };
+const badge = s => `<span class="tag ${s === 'Hoàn thành' ? 'done' : s === 'Đang làm' ? 'run' : ''}">${esc(s)}</span>`;
+let me = Store.me();
+
+/* --- Liên kết mạng xã hội ở chân trang (sửa trong config.js, mục links; để trống thì ẩn biểu tượng) --- */
+const LINKS = { github: 'https://github.com/huynhhoangquan204-bot/pipetraffic-devteam-hcmus', facebook: '', youtube: 'https://www.youtube.com/watch?v=al_L4F2ac9c&t=1s', ...((window.APP_CONFIG || {}).links || {}) };
+function applyLinks() {
+  [['lnkGh', 'github'], ['lnkFb', 'facebook'], ['lnkYt', 'youtube']].forEach(([id, k]) => {
+    const el = document.getElementById(id); if (!el) return;
+    if (/^https?:\/\//i.test(LINKS[k] || '')) { el.href = LINKS[k]; el.target = '_blank'; el.rel = 'noopener'; el.hidden = false; } else el.hidden = true;
+  });
+}
+
+/* --- Theo dõi thời gian thực: huỷ hết khi chuyển trang --- */
+const live = [];
+const stopLive = () => live.splice(0).forEach(f => f());
+
+/* --- Nội dung sửa trong admin (Journey, Team, Review, FAQ). Admin chưa nhập thì giữ nội dung mẫu trong index.html --- */
+const ccache = {};
+async function contentList(col) {
+  const c = ccache[col]; if (c && Date.now() - c.t < 30000) return c.v;
+  const v = Content.sort(await Store.list(col)); ccache[col] = { t: Date.now(), v }; return v;
+}
+const scache = {};
+async function siteDoc(id) {   // tài liệu đơn trong bộ sưu tập "site": video, contact
+  const c = scache[id]; if (c && Date.now() - c.t < 30000) return c.v;
+  const v = await Store.get('site', id); scache[id] = { t: Date.now(), v }; return v;
+}
+const scoped = (list, pid) => { if (!pid || !list) return list; const own = list.filter(x => x.projectId === pid); return own.length ? own : list.filter(x => !x.projectId); };
+async function fillContent(r, pid) {
+  const jobs = { journey: [['journey', '#journeyList', 'journey']], team: [['team', '#teamGrid', 'team']], faq: [['reviews', '#reviewList', 'reviews'], ['faq', '#faqList', 'faq']] }[r] || [];
+  await Promise.all(jobs.map(async ([col, sel, fn]) => {
+    const box = $(sel); if (!box) return;
+    box.style.opacity = 0; box.style.transition = 'opacity .25s';
+    let list = null;
+    try { list = await Promise.race([contentList(col), new Promise(ok => setTimeout(() => ok(null), 2500))]); } catch (e) {}
+    list = scoped(list, pid);
+    if ($(sel) === box) { if (list && list.length) box.innerHTML = Content[fn](list); box.style.opacity = 1; }
+  }));
+  if (r === 'video') {   // Video demo: dữ liệu admin nhập (site/video); chưa có thì giữ nội dung mẫu trong index.html
+    const box = $('#video'); if (!box) return;
+    let d = null; try { d = (pid && await Promise.race([siteDoc('video_' + pid), new Promise(ok => setTimeout(() => ok(null), 2500))])) || await Promise.race([siteDoc('video'), new Promise(ok => setTimeout(() => ok(null), 2500))]); } catch (e) {}
+    if ($('#video') === box) box.innerHTML = Content.video(d);   // d rỗng thì Content.video dùng nội dung mặc định
+  }
+}
+
+/* --- Nút đăng nhập trên menu --- */
+function renderAuth() {
+  const btn = 'bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm px-6 py-2.5 rounded-full shadow-lg shadow-sky-600/25 transition-all hover:shadow-xl hover:scale-105 inline-flex items-center gap-2';
+  $('#authSlot').innerHTML = me
+    ? `<a href="#/u/${me.id}" title="Trang cá nhân" class="navuser flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-sky-600">${Avatar.html(me, 'sm')}<span class="navname">${esc(me.name)}</span></a><button data-out class="text-sm font-medium text-slate-500 hover:text-sky-600">Thoát</button>`
+    : `<a href="#/login" class="${btn}"><i class="fa-solid fa-right-to-bracket text-xs"></i> Đăng nhập</a>`;
+  const at = $('#authTop');
+  if (at) at.innerHTML = me ? `<a href="#/u/${me.id}" title="Trang cá nhân" class="at-av">${Avatar.html(me, 'sm')}</a>` : '<a href="#/login" class="at-btn ghost">Đăng nhập</a><a href="#/login/register" class="at-btn">Đăng ký</a>';
+  ($('#authSlotM') || {}).innerHTML = me
+    ? `<a href="#/u/${me.id}" onclick="toggleMobileMenu(true)" class="navuser flex items-center gap-3 py-2 text-slate-700 font-semibold border-b border-slate-100">${Avatar.html(me, 'sm')}<span class="navname">${esc(me.name)}</span><span class="text-xs text-sky-600 font-medium">Trang cá nhân</span></a><button data-out class="block w-full text-center py-2 text-slate-500 font-medium">Thoát</button>`
+    : `<a href="#/login" onclick="toggleMobileMenu(true)" class="block text-center bg-sky-600 text-white py-3 rounded-xl font-bold mt-2 shadow-lg shadow-sky-600/30">Đăng nhập</a>`;
+  const mb = $('#mbAuth'); if (mb) { mb.href = me ? '#/u/' + me.id : '#/login'; mb.innerHTML = (me ? Avatar.html(me, 'sm') : '<i class="fa-solid fa-user"></i>') + '<span>' + (me ? esc(String(me.name).split(' ').pop().slice(0, 9)) : 'Đăng nhập') + '</span>'; }
+  document.querySelectorAll('[data-out]').forEach(b => b.onclick = () => { Store.setMe(null); me = null; location.hash = '#/'; route(); });
+}
+function setActive(key) {
+  document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('nav-on', a.dataset.r === key));
+}
+
+/* --- Số liệu dự án (lượt thích, bình luận, hồ sơ chủ dự án) cho danh sách kiểu YouTube --- */
+let stCache = null;
+async function projStats(force) {
+  const u = me ? me.id : '';
+  if (!force && stCache && stCache.u === u && Date.now() - stCache.t < 15000) return stCache.v;
+  const [lk, cm, pf] = await Promise.all([Store.list('plikes').catch(() => []), Store.list('comments', { where: ['approved', '==', true] }).catch(() => []), Social.profiles().catch(() => ({}))]);
+  const likes = {}, mine = new Set(), cmt = {};
+  lk.forEach(x => { likes[x.pid] = (likes[x.pid] || 0) + 1; if (me && x.uid === me.id) mine.add(x.pid); });
+  cm.forEach(c => { const sc = String(c.scope || ''); if (sc.startsWith('p:')) { const k = sc.slice(2); cmt[k] = (cmt[k] || 0) + 1; } });
+  stCache = { t: Date.now(), u, v: { likes, mine, cmt, profs: pf } }; return stCache.v;
+}
+const imgOkP = p => /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p.bgImg || '') && p.bgImg.length < 900000;
+const ago = t => {
+  if (!t) return '';
+  const m = Math.floor((Date.now() - t) / 60000); if (m < 1) return 'vừa xong'; if (m < 60) return m + ' phút trước';
+  const h = Math.floor(m / 60); if (h < 24) return h + ' giờ trước'; const d = Math.floor(h / 24); if (d < 30) return d + ' ngày trước';
+  const mo = Math.floor(d / 30); return mo < 12 ? mo + ' tháng trước' : Math.floor(mo / 12) + ' năm trước';
+};
+const PCACHE = {};
+function ycard(p, st, byId) {   // thẻ dự án kiểu YouTube: ảnh 16:9, avatar + tên chủ dự án, lượt thích, bình luận, thời gian + menu ⋯
+  st = st || { likes: {}, cmt: {}, profs: {} }; PCACHE[p.id] = p;
+  const owner = p.ownerUid ? (st.profs[p.ownerUid] || { id: p.ownerUid, name: p.ownerName || p.owner || '?' }) : null;
+  const av = owner ? Avatar.html(owner, 'sm') : Avatar.admin('sm'), by = owner ? (owner.pageName || owner.name) : (p.owner || 'Pipe Traffic');
+  const par = p.kind === 'sub' && p.parentId && byId && byId[p.parentId] ? ' · thuộc ' + esc(byId[p.parentId].name) : '';
+  const th = imgOkP(p) ? `<img src="${p.bgImg}" alt="${esc(p.name)}" loading="lazy">` : `<span class="yc-ph">${esc(String(p.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+  const n = Math.min(100, Math.max(0, +p.progress || 0));
+  return `<div class="yc yc-w" data-pid="${esc(p.id)}"><a class="yc-a" href="#/p/${esc(p.id)}" style="display:block;color:inherit;text-decoration:none"><div class="yc-th">${th}<span class="yc-k">${p.kind === 'sub' ? 'Phụ' : 'Chính'}</span><span class="yc-pct">${n}%</span><div class="yc-bar"><i style="width:${n}%"></i></div></div></a>
+    <div class="yc-meta">${av}<a class="yc-tx" href="#/p/${esc(p.id)}" style="color:inherit;text-decoration:none"><b class="yc-t">${esc(p.name)}</b><span class="yc-o">${esc(by)}${par}</span><span class="yc-s">♥ ${st.likes[p.id] || 0} · 💬 ${st.cmt[p.id] || 0} · ${esc(ago(p.ts))} · ${esc(p.status || '')}</span></a>
+    <button type="button" class="yc-more" data-more="${esc(p.id)}" aria-label="Tuỳ chọn bài viết" aria-haspopup="true">⋯</button></div></div>`;
+}
+/* --- Đánh dấu bài viết (lưu trên thiết bị này, theo từng tài khoản) --- */
+const BM = {
+  key: () => 'pt_bm_' + (me ? me.id : 'guest'),
+  list() { try { return JSON.parse(localStorage.getItem(this.key()) || '[]'); } catch (e) { return []; } },
+  has(id) { return this.list().includes(id); },
+  toggle(id) { const l = this.list(), on = !l.includes(id), nl = on ? [id, ...l] : l.filter(x => x !== id); try { localStorage.setItem(this.key(), JSON.stringify(nl.slice(0, 200))); } catch (e) { /* bỏ qua */ } return on; }
+};
+const shareUrl = id => location.href.split('#')[0] + '#/p/' + id;
+(function postMenus() {
+  const menu = document.createElement('div'); menu.className = 'yc-menu'; menu.hidden = true; menu.id = 'ycMenu'; document.body.appendChild(menu);
+  const prev = document.createElement('div'); prev.className = 'yc-prev'; prev.hidden = true; prev.id = 'ycPrev'; document.body.appendChild(prev);
+  const close = () => { menu.hidden = true; menu.dataset.id = ''; };
+  const place = (el, r, w) => { el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; el.style.top = Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, r.bottom + 6)) + 'px'; };
+  function openMenu(btn) {
+    const id = btn.dataset.more, p = PCACHE[id]; if (!p) return;
+    if (!menu.hidden && menu.dataset.id === id) { close(); return; }
+    const u = encodeURIComponent(shareUrl(id)), t = encodeURIComponent(p.name || 'Pipe Traffic'), saved = BM.has(id), mine = !!me && p.ownerUid === me.id;
+    menu.dataset.id = id;
+    menu.innerHTML = `<button type="button" data-mi="share"><i class="fa-solid fa-share-nodes"></i> Chia sẻ</button>
+      <button type="button" data-mi="save"><i class="fa-${saved ? 'solid' : 'regular'} fa-bookmark"></i> ${saved ? 'Bỏ đánh dấu' : 'Đánh dấu'}</button>
+      ${mine ? '<button type="button" data-mi="edit"><i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa bài viết</button>' : ''}<hr><small>Chia sẻ lên</small>
+      <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${u}"><i class="fa-brands fa-facebook"></i> Facebook</a>
+      <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=${u}&text=${t}"><i class="fa-brands fa-x-twitter"></i> X (Twitter)</a>
+      <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${u}&text=${t}"><i class="fa-brands fa-telegram"></i> Telegram</a>
+      <a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${u}"><i class="fa-brands fa-linkedin"></i> LinkedIn</a>
+      <a href="mailto:?subject=${t}&body=${u}"><i class="fa-solid fa-envelope"></i> Email</a>
+      <button type="button" data-mi="copy"><i class="fa-solid fa-link"></i> Sao chép liên kết</button>`;
+    menu.hidden = false; place(menu, btn.getBoundingClientRect(), 250);
+  }
+  document.addEventListener('click', async e => {
+    const mb = e.target.closest('.yc-more');
+    if (mb) { e.preventDefault(); e.stopPropagation(); prev.hidden = true; openMenu(mb); return; }
+    const mi = e.target.closest('#ycMenu [data-mi]');
+    if (mi) {
+      const id = menu.dataset.id, p = PCACHE[id], k = mi.dataset.mi; close();
+      if (k === 'copy') { try { await navigator.clipboard.writeText(shareUrl(id)); toast('Đã sao chép liên kết'); } catch (x) { prompt('Sao chép liên kết:', shareUrl(id)); } }
+      else if (k === 'share') { if (navigator.share) { try { await navigator.share({ title: p.name, text: p.name, url: shareUrl(id) }); } catch (x) { /* người dùng huỷ */ } } else { try { await navigator.clipboard.writeText(shareUrl(id)); toast('Đã sao chép liên kết để chia sẻ'); } catch (x) { prompt('Sao chép liên kết:', shareUrl(id)); } } }
+      else if (k === 'save') { toast(BM.toggle(id) ? 'Đã đánh dấu bài viết' : 'Đã bỏ đánh dấu'); if (location.hash === '#/saved') route(); }
+      else if (k === 'edit') Social.editProject(id);
+      return;
+    }
+    if (!e.target.closest('#ycMenu')) close();
+    if (e.target.closest('#ycMenu a')) close();
+  });
+  addEventListener('hashchange', () => { close(); prev.hidden = true; });
+  addEventListener('scroll', () => { close(); prev.hidden = true; }, { passive: true });
+
+  /* --- Rê chuột vào bài viết: xem nhanh nội dung bên trong --- */
+  let timer = 0, curId = '';
+  const ucc = {}, updc = { t: 0, v: [] };
+  const sections = [['specs', 'Hướng dẫn'], ['journey', 'Hành trình'], ['team', 'Thành viên'], ['rules', 'Nguyên tắc'], ['problems', 'Bài toán & giải pháp'], ['video', 'Video'], ['reviews', 'Đánh giá'], ['faq', 'FAQ'], ['contact', 'Liên hệ']];
+  async function build(p) {
+    let uc = [];
+    if (p.ownerUid) { const c = ucc[p.ownerUid]; if (c && Date.now() - c.t < 30000) uc = c.v; else { uc = await Store.list('ucontent', { where: ['ownerUid', '==', p.ownerUid] }).catch(() => []); ucc[p.ownerUid] = { t: Date.now(), v: uc }; } }
+    if (Date.now() - updc.t > 30000) { updc.v = await Store.list('updates').catch(() => []); updc.t = Date.now(); }
+    const mine = uc.filter(x => x.projectId === p.id), ups = updc.v.filter(u => u.projectId === p.id).sort((x, y) => (y.ts || 0) - (x.ts || 0));
+    const chips = sections.map(([k, l]) => { const n = mine.filter(x => x.sec === k).length; return n ? `<span>${esc(l)}${k === 'journey' || k === 'team' || k === 'rules' || k === 'reviews' || k === 'faq' ? ' · ' + n : ''}</span>` : ''; }).join('');
+    const desc = String(p.desc || '').trim(), n = Math.min(100, Math.max(0, +p.progress || 0));
+    return `<b class="pv-t">${esc(p.name)}</b><small>${p.kind === 'sub' ? 'Dự án phụ' : 'Dự án chính'} · ${esc(p.status || '')} · ${n}%</small><div class="pv-bar"><i style="width:${n}%"></i></div>
+      <p>${desc ? esc(desc.length > 280 ? desc.slice(0, 280) + '…' : desc) : '<i>Chưa có mô tả.</i>'}</p>${chips ? `<div class="pv-chips">${chips}</div>` : ''}
+      ${ups.length ? `<div class="pv-up"><b>${esc(ups[0].week || '')}</b> · ${esc(ups[0].title || '')}</div>` : ''}`;
+  }
+  document.addEventListener('mouseover', e => {
+    if (!window.matchMedia || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    const card = e.target.closest('.yc-w'); if (!card || e.target.closest('.yc-more')) return;
+    const id = card.dataset.pid; if (id === curId && !prev.hidden) return;
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const p = PCACHE[id]; if (!p || !menu.hidden) return; curId = id;
+      prev.innerHTML = '<small>Đang tải…</small>'; prev.hidden = false;
+      const r = card.getBoundingClientRect();
+      const put = () => { const w = 320; let x = r.right + 10; if (x + w > innerWidth - 8) x = r.left - w - 10; if (x < 8) x = Math.max(8, Math.min(innerWidth - w - 8, r.left)); prev.style.left = x + 'px'; prev.style.top = Math.max(8, Math.min(innerHeight - prev.offsetHeight - 8, r.top)) + 'px'; };
+      put(); const html = await build(p); if (curId !== id) return; prev.innerHTML = html; put();
+    }, 380);
+  });
+  document.addEventListener('mouseout', e => { const card = e.target.closest('.yc-w'); if (!card || card.contains(e.relatedTarget)) return; clearTimeout(timer); curId = ''; prev.hidden = true; });
+})();
+async function saved() {
+  const [ps, st] = await Promise.all([Store.list('projects'), projStats().catch(() => null)]);
+  const S = st || { likes: {}, cmt: {}, profs: {} }, byId = Object.fromEntries(ps.map(p => [p.id, p]));
+  const list = BM.list().map(id => byId[id]).filter(Boolean);
+  wrap(`<h1>Đã đánh dấu</h1><p class="sub">Các dự án bạn đã đánh dấu bằng nút ⋯ trên bài viết (lưu trên thiết bị này).</p>`
+    + (list.length ? `<div class="yt-grid">${list.map(p => ycard(p, S, byId)).join('')}</div>` : '<p class="muted">Bạn chưa đánh dấu dự án nào.</p>'));
+}
+/* Trang chủ Pipe Traffic: TẤT CẢ dự án (của nhóm và của mọi người dùng) như YouTube. Lọc Dự án chính / phụ, tìm kiếm, sắp xếp theo gần nhất / lượt thích / bình luận */
+async function home() {
+  app.innerHTML = tpl('tpl-cta') + `<section id="projects" class="pt-10 pb-20 bg-white"><div class="pt-app max-w-6xl mx-auto px-4">
+  <h2 class="sec">Các dự án</h2>
+  <p class="sub" style="margin-bottom:16px">Dự án Pipe Traffic do nhóm sinh viên Trường Đại học Khoa học Tự nhiên (HCMUS) và cộng đồng người dùng cùng phát triển.</p>
+  <div class="yh-bar"><div class="home-cta" role="group" aria-label="Loại dự án"><button type="button" class="btn ghost" data-pk="main" aria-pressed="false">Dự án chính</button><button type="button" class="btn ghost" data-pk="sub" aria-pressed="false">Dự án phụ</button></div></div>
+  <div class="yh-chips" role="group" aria-label="Sắp xếp"><button type="button" class="yh-chip on" data-sort="new">Gần nhất</button><button type="button" class="yh-chip" data-sort="likes">Nhiều lượt thích</button><button type="button" class="yh-chip" data-sort="cmt">Nhiều bình luận</button></div>
+  <div id="projBox" data-autotr><div class="loading">Đang tải dự án…</div></div></div></section>`;
+  const box = $('#projBox');
+  try {
+    const [ps, st] = await Promise.all([Store.list('projects'), projStats().catch(() => null)]);
+    if (!document.body.contains(box)) return;   // người dùng đã sang trang khác
+    const S = st || { likes: {}, cmt: {}, profs: {} }, byId = Object.fromEntries(ps.map(p => [p.id, p]));
+    let kind = '', sort = 'new', q = '';
+    const ownerOf = p => p.ownerUid ? ((S.profs[p.ownerUid] || {}).pageName || (S.profs[p.ownerUid] || {}).name || p.ownerName || '') : (p.owner || '');
+    const draw = () => {
+      const terms = Search.termsOf(q);
+      const list = ps.filter(p => (!kind || (kind === 'sub') === (p.kind === 'sub')) && (!terms.length || terms.every(t => Search.fold([p.name, p.desc, ownerOf(p)].join(' ')).includes(t))));
+      list.sort((a, b) => sort === 'likes' ? (S.likes[b.id] || 0) - (S.likes[a.id] || 0) || (b.ts || 0) - (a.ts || 0)
+        : sort === 'cmt' ? (S.cmt[b.id] || 0) - (S.cmt[a.id] || 0) || (b.ts || 0) - (a.ts || 0) : (b.ts || 0) - (a.ts || 0));
+      box.innerHTML = (Store.mode === 'demo' ? '<div class="banner">Chế độ thử: tài khoản, dự án và tin nhắn chỉ lưu trên trình duyệt này. Điền Firebase trong config.js để dùng chung (xem README).</div>' : '')
+        + (list.length ? `<div class="yt-grid">${list.map(p => ycard(p, S, byId)).join('')}</div>` : `<p class="muted">${ps.length ? 'Không có dự án nào phù hợp.' : 'Chưa có dự án nào.'}</p>`);
+    };
+    const nMain = ps.filter(p => p.kind !== 'sub').length, nSub = ps.length - nMain;
+    const bm = document.querySelector('[data-pk="main"]'), bs = document.querySelector('[data-pk="sub"]');
+    if (bm) bm.textContent = `Dự án chính (${nMain})`; if (bs) bs.textContent = `Dự án phụ (${nSub})`;
+    document.querySelectorAll('[data-pk]').forEach(b => { b.onclick = () => { kind = kind === b.dataset.pk ? '' : b.dataset.pk; document.querySelectorAll('[data-pk]').forEach(x => { const on = x.dataset.pk === kind; x.classList.toggle('ghost', !on); x.setAttribute('aria-pressed', String(on)); }); draw(); }; });
+    document.querySelectorAll('[data-sort]').forEach(b => { b.onclick = () => { sort = b.dataset.sort; document.querySelectorAll('[data-sort]').forEach(x => x.classList.toggle('on', x === b)); draw(); }; });
+    draw();
+  } catch (e) { if (document.body.contains(box)) box.innerHTML = '<p class="err">Chưa tải được dự án: ' + esc(e.message) + '</p>'; }
+}
+const TABS = [['overview', 'Tổng quan'], ['specs', 'Hướng dẫn sử dụng'], ['journey', 'Hành trình'], ['team', 'Thành viên & Quy tắc'], ['problems', 'Bài toán & Giải pháp'], ['video', 'Video & Bình luận'], ['faq', 'Đánh giá & FAQ'], ['contact', 'Liên hệ']];
+async function project(id) {
+  const [ps, ups, st] = await Promise.all([Store.list('projects'), Store.list('updates'), projStats(true).catch(() => null)]);
+  const pj0 = ps.find(x => x.id === id);
+  const ucAll = pj0 && pj0.ownerUid ? await Store.list('ucontent', { where: ['ownerUid', '==', pj0.ownerUid] }).catch(() => []) : [];
+  const p = ps.find(x => x.id === id);
+  if (!p) { wrap('<p>Không tìm thấy dự án. <a class="plink" href="#/">Quay lại</a></p>'); return; }
+  const all = ups.filter(u => u.projectId === id).reverse(), S = st || { likes: {}, mine: new Set(), cmt: {}, profs: {} };
+  const mineP = !!me && !!p.ownerUid && p.ownerUid === me.id;
+  const ow = p.ownerUid ? (S.profs[p.ownerUid] || { id: p.ownerUid, name: p.ownerName || p.owner || '?' }) : null;
+  const ownerHtml = ow ? `<a class="plink" href="#/u/${esc(p.ownerUid)}">${esc(ow.pageName || ow.name)}</a>` : esc(p.owner);
+  let liked = S.mine && S.mine.has(id), nLike = S.likes[id] || 0;
+  const likeHtml = () => `<i class="fa-${liked ? 'solid' : 'regular'} fa-heart"></i> <span>${nLike}</span>`;
+  const tl = (list, ts) => {
+    const h = x => ts && ts.length ? Search.markHtml(String(x ?? ''), ts) : esc(x);
+    return list.map(u => `<div class="it"><div class="wk">${h(u.week)}</div><b>${h(u.title)}</b><p>${h(u.content)}</p>${Media.html(Media.list(u))}</div>`).join('') || `<p class="muted">${ts && ts.length ? 'Không có cập nhật nào khớp với từ khoá.' : 'Chưa có cập nhật.'}</p>`;
+  };
+  wrap(`<a href="#/" class="plink">&larr; Tất cả dự án</a>
+  <div class="row" style="margin-top:12px"><h1>${esc(p.name)}</h1>${badge(p.status)} <span class="tag">${p.kind === 'sub' ? 'Dự án phụ' : 'Dự án chính'}</span></div>
+  ${imgOkP(p) ? `<img class="pcover pcover-hero" src="${p.bgImg}" alt="${esc(p.name)}">` : ''}
+  <p class="sub">${esc(p.desc)}<br>Chủ dự án: ${ownerHtml}${mineP ? ' · <a class="plink" href="#" id="pjEdit">Chỉnh sửa bài viết</a>' : ''}</p>
+  <div class="row" style="justify-content:flex-start;gap:10px;margin:0 0 12px"><button type="button" class="lk-btn${liked ? ' on' : ''}" id="pjLike" aria-pressed="${liked}" aria-label="Thích dự án">${likeHtml()}</button><small class="muted">💬 ${S.cmt[id] || 0} bình luận</small></div>
+  <div class="card"><div class="pipe"><i style="width:${+p.progress || 0}%"></i></div><small class="muted">${+p.progress || 0}% hoàn thành</small></div>
+  <div class="pt-tabs" id="ptTabs" role="tablist">${TABS.map(t => `<button type="button" role="tab" data-ptab="${t[0]}">${t[1]}</button>`).join('')}</div>
+  <div id="ptPanel"></div>
+  <div id="cmtProj" style="margin-top:44px;padding-top:8px;border-top:1px solid var(--line,#e2e8f0)"></div>`);
+  const first = app.firstElementChild; if (first) first.setAttribute('data-autotr', '');   // tên / mô tả dự án cũng được tự dịch sang tiếng Anh
+  Cmt.mount($('#cmtProj'), 'p:' + id);                                                   // bình luận gọn ở cuối MỌI dự án
+  const ed = $('#pjEdit'); if (ed) ed.onclick = e => { e.preventDefault(); Social.editProject(id); };
+  $('#pjLike').onclick = async () => {
+    if (!me) { location.hash = '#/login'; return; }
+    const b = $('#pjLike'); b.disabled = true;
+    try {
+      if (liked) await Store.del('plikes', id + '_' + me.id); else await Store.put('plikes', { id: id + '_' + me.id, pid: id, uid: me.id });
+      liked = !liked; nLike += liked ? 1 : -1; stCache = null;
+      b.classList.toggle('on', liked); b.setAttribute('aria-pressed', String(liked)); b.innerHTML = likeHtml();
+    } catch (x) { toast('Chưa thích được: ' + (x.message || x.code)); }
+    b.disabled = false;
+  };
+  const bindSearch = () => {
+    const q = $('#pjq'); if (!q) return;
+    q.oninput = () => {
+      const ts = Search.termsOf(q.value), txt = u => Search.fold([u.week, u.title, u.content, ...Media.list(u).map(m => m.name || '')].join(' '));
+      const list = ts.length ? all.filter(u => { const f = txt(u); return ts.every(t => f.includes(t)); }) : all;
+      $('#pjtl').innerHTML = tl(list, ts); $('#pjn').textContent = ts.length ? `${list.length}/${all.length} cập nhật khớp` : `${all.length} cập nhật`;
+    };
+  };
+  const overview = () => `<div class="card"><div class="pipe"><i style="width:${+p.progress || 0}%"></i></div><small class="muted">${+p.progress || 0}% hoàn thành</small></div>
+    <div class="row" style="margin:28px 0 0"><h2>Cập nhật theo tuần</h2></div>
+    <div class="psearch" role="search"><i class="fa-solid fa-magnifying-glass"></i><input id="pjq" type="search" placeholder="Tìm trong dự án này (tuần, tiêu đề, nội dung)…" autocomplete="off" maxlength="100" aria-label="Tìm trong dự án"></div>
+    <small class="muted" id="pjn" style="display:block;margin:0 0 8px 6px">${all.length} cập nhật</small>
+    <div class="tl" id="pjtl" data-autotr>${tl(all)}</div>`;
+  let curTab = '';
+  const showTab = async k => {
+    curTab = k; const panel = $('#ptPanel'); if (!panel) return;
+    document.querySelectorAll('[data-ptab]').forEach(b => { const on = b.dataset.ptab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    const cm = $('#cmtProj'); if (cm) cm.hidden = k === 'video';          // tab Video đã có khung bình luận riêng
+    if (k === 'overview') { panel.removeAttribute('data-autotr'); panel.innerHTML = overview(); bindSearch(); return; }
+    const secs = Content.sort(ucAll.filter(x => x.projectId === id));
+    const L = s => secs.filter(x => x.sec === s), D1 = s => secs.find(x => x.id === id + '_' + s) || null;
+    const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    const paras = arr => (arr || []).map(l => `<p>${rich(l)}</p>`).join('');
+    const empty = '<div class="card"><p class="muted">Chưa có nội dung.</p></div>';
+    panel.setAttribute('data-autotr', '');
+    if (k === 'video') {
+      const v = D1('video');
+      panel.innerHTML = (v ? `<section class="so-video rounded-3xl overflow-hidden">${Content.video(v)}</section>` : empty) + '<div id="cmtVideoP" style="padding:18px 0 24px"></div>';
+      Cmt.mount($('#cmtVideoP'), 'p:' + id); return;
+    }
+    let h = '';
+    if (k === 'specs') { const d = D1('specs'); h = d ? `<div class="card"><h2>${esc(d.title || '')}</h2>${paras(d.body)}</div>` : empty; }
+    else if (k === 'journey') { const l = L('journey'); h = l.length ? `<section class="rounded-3xl bg-slate-900 text-white py-10 px-4"><div class="max-w-6xl mx-auto relative timeline-line">${Content.journey(l)}</div></section>` : empty; }
+    else if (k === 'team') {
+      const t = L('team'), r = L('rules');
+      h = (t.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">${Content.team(t)}</div>` : '')
+        + (r.length ? `<div class="card" style="margin-top:18px"><h2>Nguyên tắc</h2>${r.map(x => `<p><b>${esc(x.title)}</b>${x.text ? '<br>' + rich(x.text) : ''}</p>`).join('')}</div>` : '') || empty;
+    }
+    else if (k === 'problems') { const d = D1('problems'); h = d ? `<div class="card"><h2>${esc(d.title || '')}</h2>${d.problem && d.problem.length ? '<h3>Bài toán</h3>' + paras(d.problem) : ''}${d.solution && d.solution.length ? '<h3>Giải pháp</h3>' + paras(d.solution) : ''}</div>` : empty; }
+    else if (k === 'faq') {
+      const rv = L('reviews'), fq = L('faq');
+      h = (rv.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-6">${Content.reviews(rv)}</div>` : '') + (fq.length ? `<div class="space-y-4" style="margin-top:18px">${Content.faq(fq)}</div>` : '') || empty;
+    }
+    else if (k === 'contact') { const c = D1('contact'); h = c ? `<div class="card so-contact">${Content.contact(c)}</div>` : empty; }
+    panel.innerHTML = h;
+  };
+  $('#ptTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) showTab(b.dataset.ptab); };
+  showTab('overview');
+}
+
+/* --- Đăng nhập: Google (bắt buộc) -> mật khẩu (Firebase Auth) -> tên / giới tính khi tạo mới --- */
+async function login(mode) {
+  if (me) { location.hash = '#/'; return; }
+  wrap(`<div class="card narrow"><h2>${mode === 'register' ? 'Đăng ký' : 'Đăng nhập'}</h2><p class="muted">Bước 1: đăng nhập Google (bắt buộc).</p>
+  <button class="btn g" id="g">Tiếp tục với Google</button><div id="step"></div><div class="err" id="err"></div></div>`);
+  $('#g').onclick = async () => {
+    $('#err').textContent = '';
+    try { const g = await Store.google(); step(g, await Store.profile(g.uid)); }
+    catch (e) { $('#err').textContent = 'Đăng nhập Google chưa thành công: ' + (e.message || e.code); }
+  };
+}
+function step(g, p) {
+  $('#g').style.display = 'none';
+  const setPw = p && !g.hasPassword;   // đã có hồ sơ nhưng chưa gắn mật khẩu
+  $('#step').innerHTML = `<p><b>${esc(g.email)}</b></p>` + (p && !setPw
+    ? `<form id="f"><label>Mật khẩu</label><input type="password" name="pw" required autofocus><button class="btn">Đăng nhập</button></form>
+       <p style="margin-top:12px"><a href="#" id="forgot" class="plink">Quên mật khẩu?</a></p>`
+    : `<p class="muted">${setPw ? 'Hãy đặt mật khẩu cho tài khoản.' : 'Tài khoản mới. Bước 2: điền thông tin.'}</p><form id="f">
+       ${setPw ? '' : `<label>Tên hiển thị</label><input name="name" required maxlength="40">
+       <label>Giới tính</label><select name="gender"><option>Nam</option><option>Nữ</option><option>Khác</option></select>`}
+       <label>Mật khẩu (từ 6 ký tự)</label><input type="password" name="pw" minlength="6" required autocomplete="new-password"><label>Nhập lại mật khẩu</label><input type="password" name="pw2" minlength="6" required autocomplete="new-password"><button class="btn">${setPw ? 'Lưu mật khẩu' : 'Tạo tài khoản'}</button></form>`);
+  const fg = $('#forgot');
+  if (fg) fg.onclick = async e => {
+    e.preventDefault();
+    try { await Store.resetPw(g.email); toast('Đã gửi email đặt lại mật khẩu tới ' + g.email); }
+    catch (x) { $('#err').textContent = 'Không gửi được email: ' + (x.message || x.code); }
+  };
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); $('#err').textContent = ''; const f = new FormData(e.target);
+    try {
+      let u = p;
+      if ((!p || setPw) && f.get('pw') !== f.get('pw2')) { $('#err').textContent = 'Hai mật khẩu chưa giống nhau. Hãy nhập lại.'; return; }
+      if (p) { if (!await Store.checkPw(g, f.get('pw'), p)) { $('#err').textContent = 'Sai mật khẩu.'; return; } }
+      else u = await Store.register(g, f.get('name').trim(), f.get('gender'), f.get('pw'));
+      Store.setMe(u); me = Store.me(); toast('Xin chào ' + me.name); Social.ensureProfile(me);
+      if (!p) { location.hash = '#/privacy'; return; }            // tài khoản mới: phải đồng ý cam kết quyền riêng tư
+      location.hash = '#/'; setTimeout(() => openChat('admin'), 200);
+    } catch (x) { $('#err').textContent = x.message || x.code; }
+  };
+}
+
+/* --- Trang cam kết quyền riêng tư: hiện ngay sau khi đăng ký, phải đồng ý mới dùng tiếp --- */
+async function privacy() {
+  if (!me) { location.hash = '#/login'; return; }
+  if (me.agreed !== false) { location.hash = '#/'; return; }
+  const pts = [['fa-user-shield', 'Thông tin thu thập', 'Tên hiển thị, giới tính và email Google.'],
+    ['fa-bullseye', 'Mục đích sử dụng', 'Chỉ để quản lý tài khoản và hỗ trợ bạn trong phạm vi dự án Pipe Traffic.'],
+    ['fa-handshake-slash', 'Không chia sẻ', 'Không bán hay chuyển cho bên thứ ba khi chưa có sự đồng ý của bạn.'],
+    ['fa-pen-to-square', 'Quyền của bạn', 'Xem, sửa ở trang Hồ sơ hoặc yêu cầu xoá bất cứ lúc nào qua tin nhắn cho admin.']];
+  wrap(`<div class="card narrow pv">
+    <div class="pv-head"><span class="pv-ico"><i class="fa-solid fa-shield-halved"></i></span>
+      <div><h2>Cam kết quyền riêng tư</h2><p class="muted">Vui lòng đọc và đồng ý trước khi sử dụng tài khoản.</p></div></div>
+    <ul class="pv-list">${pts.map(([i, t, d]) => `<li><i class="fa-solid ${i}"></i><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ul>
+    <label class="pv-agree"><input type="checkbox" id="agree"><span>Tôi đã đọc và đồng ý với cam kết quyền riêng tư.</span></label>
+    <button class="btn pv-ok" id="ok" disabled>Đồng ý và tiếp tục</button>
+    <button type="button" class="pv-no" id="no">Không đồng ý, huỷ đăng ký</button>
+    <div class="err" id="err"></div></div>`);
+  $('#agree').onchange = e => { $('#ok').disabled = !e.target.checked; };
+  $('#ok').onclick = async () => {
+    try { await Store.agreePrivacy(me.id); me.agreed = true; Store.setMe({ ...me, privacyAgreed: true }, true); me = Store.me(); toast('Cảm ơn bạn đã đồng ý'); location.hash = '#/'; setTimeout(() => openChat('admin'), 200); }
+    catch (x) { $('#err').textContent = x.message || x.code; }
+  };
+  $('#no').onclick = async () => {
+    if (!confirm('Tài khoản vừa tạo sẽ bị xoá và bạn được đăng xuất. Tiếp tục?')) return;
+    try { await Store.del('users', me.id); } catch (x) { /* bỏ qua, vẫn đăng xuất */ }
+    try { await Store.del('profiles', me.id); } catch (x) { /* bỏ qua */ }
+    Store.setMe(null); me = null; renderAuth(); toast('Đã huỷ đăng ký'); location.hash = '#/';
+  };
+}
+
+/* --- Khung chat chung (popup): bấm nút Chat cạnh menu để mở / đóng. Hai tab: Admin (tin nhắn thật, cần đăng nhập) và AI ---
+   Gắn AI: trong config.js hoặc một file <script> riêng, khai báo
+   window.PT_AI = { ask: async (cauHoi, lichSu) => 'câu trả lời' };  (lichSu = [{role:'user'|'ai', text}]) */
+let chatAt = null, chatBusy = false, reactOff = null;
+const aiHist = []; let chatBound = false, chatTab = 'admin', msgs = [], unread = 0, msgOff = null, msgFor = null;
+const bub = (cls, label, text, media, x) => `<div class="pp-row ${cls}">${cls === 'me' ? Avatar.html(me || { name: 'Bạn' }, 'sm') : cls === 'ai' ? Avatar.ai('sm') : Avatar.admin('sm')}<div class="pp-msg ${cls}"><small>${label}</small>${Msgx.body(text, media, x && x.recalled)}${x && x.id ? Msgx.foot(x.id, x.list || Msgx.get(x.id), x.uid, x.mine, x.recalled) : ''}</div></div>`;
+Msgx.ctx = {
+  uid: () => me && me.id, th: () => me && me.id, find: id => msgs.find(m => m.id === id), redraw: () => drawChat(),
+  ai: {   // chat với AI: cảm xúc / thu hồi chỉ áp dụng trên máy này
+    react(i, k) { const m = aiHist[i]; if (m) { m.r = m.r === k ? '' : k; drawChat(); } },
+    recall(i) { const m = aiHist[i]; if (m && confirm('Thu hồi tin nhắn này?')) { aiHist[i] = { ts: m.ts, role: m.role, text: '', recalled: true }; drawChat(); } }
+  }
+};
+const aiOn = () => !!(window.PT_AI && typeof window.PT_AI.ask === 'function');
+const chatOpen = () => { const p = $('#chatPop'); return !!p && !p.hidden; };
+
+/* --- Thông báo từ website (Notification API của trình duyệt) ---
+   Bật bằng nút "Bật thông báo" trong menu ☰. Nhận thông báo khi: (1) admin trả lời tin nhắn, (2) có cập nhật tiến độ mới của dự án.
+   Chỉ hoạt động khi trang đang mở (kể cả ở tab nền). Lựa chọn lưu ở khoá pt_notify. */
+const Notify = (() => {
+  const can = () => 'Notification' in window;
+  const get = k => { try { return localStorage.getItem(k); } catch (x) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (x) { /* bỏ qua */ } };
+  const on = () => can() && Notification.permission === 'granted' && get('pt_notify') === 'on';
+  let offUpd = null, updInit = false;
+  function show(title, body, go) {
+    if (!on()) return;
+    try {
+      const n = new Notification(title, { body: String(body || '').slice(0, 140), icon: 'logo.jpg', tag: 'pt-' + go });
+      n.onclick = () => { window.focus(); n.close(); if (go === 'chat') openChat('admin'); else if (go) location.hash = go; };
+    } catch (x) { /* một số trình duyệt di động chỉ cho thông báo qua service worker */ }
+  }
+  function paint() {
+    const isOn = on(), txt = !can() ? 'Trình duyệt chưa hỗ trợ thông báo' : isOn ? 'Tắt thông báo' : (Notification.permission === 'denied' ? 'Thông báo đang bị chặn' : 'Bật thông báo');
+    document.querySelectorAll('[data-notify]').forEach(btn => {
+      const i = btn.querySelector('i'), row = btn.classList.contains('nt-row');
+      if (i) i.className = (isOn ? 'fa-solid fa-bell' : 'fa-regular fa-bell-slash') + (row ? (isOn ? ' text-sky-500' : ' text-slate-400') + ' mr-2' : '');
+      btn.title = txt; btn.setAttribute('aria-label', txt); btn.classList.toggle('nt-on', isOn);
+      const s = btn.querySelector('.nt-t'); if (s) s.textContent = txt;
+    });
+  }
+  // theo dõi cập nhật tiến độ mới (updates): lần đầu chỉ ghi mốc, không báo dồn
+  function watchUpdates() {
+    if (offUpd) { offUpd(); offUpd = null; }
+    updInit = false;
+    if (!on()) return;
+    offUpd = Store.listen('updates', null, list => {
+      const last = +get('pt_nt_upd') || 0, top = list.reduce((m, u) => Math.max(m, u.ts || 0), 0);
+      if (updInit) list.filter(u => (u.ts || 0) > last).slice(-3).forEach(u => show('Cập nhật mới · ' + (u.week || 'Pipe Traffic'), u.title || u.content, '#/'));
+      updInit = true; if (top > last) set('pt_nt_upd', top);
+    }, () => {});
+  }
+  async function toggle() {
+    if (!can()) return toast('Trình duyệt này chưa hỗ trợ thông báo.');
+    if (on()) { set('pt_notify', 'off'); watchUpdates(); paint(); return toast('Đã tắt thông báo.'); }
+    if (Notification.permission === 'denied') return toast('Thông báo đang bị chặn: bấm biểu tượng ổ khoá cạnh địa chỉ trang, cho phép "Thông báo" rồi thử lại.');
+    let perm = Notification.permission;
+    if (perm !== 'granted') { try { perm = await Notification.requestPermission(); } catch (x) { perm = 'denied'; } }
+    if (perm !== 'granted') { paint(); return toast('Bạn chưa cho phép thông báo.'); }
+    set('pt_notify', 'on'); set('pt_nt_upd', Date.now()); watchUpdates(); paint();
+    toast('Đã bật thông báo.'); show('Pipe Traffic', 'Thông báo đã được bật. Bạn sẽ nhận tin khi admin trả lời hoặc có cập nhật mới.', '');
+  }
+  window.paintNotify = paint;
+  return { show, paint, toggle, watchUpdates, on };
+})();
+document.addEventListener('click', e => { if (e.target.closest('[data-notify]')) { e.preventDefault(); Notify.toggle(); } });
+/* --- Hỏi bật thông báo: KHÔNG hỏi ở lần vào đầu tiên, chỉ hỏi từ lần thứ 2, và đợi thanh cookie tắt rồi mới hiện --- */
+function askNotify() {
+  let visits = 0; try { visits = (+localStorage.getItem('pt_visits') || 0) + 1; localStorage.setItem('pt_visits', visits); } catch (x) { /* bỏ qua */ }
+  const bar = $('#notify-bar'); if (!bar || !('Notification' in window)) return;
+  let snooze = null, off = null; try { snooze = sessionStorage.getItem('pt_nt_snooze'); off = localStorage.getItem('pt_notify'); } catch (x) { /* vẫn hỏi */ }
+  if (Notification.permission === 'granted') { if (off !== 'off' && !Notify.on()) { try { localStorage.setItem('pt_notify', 'on'); localStorage.setItem('pt_nt_upd', Date.now()); } catch (x) {} Notify.watchUpdates(); Notify.paint(); } return; }
+  if (Notification.permission === 'denied' || snooze || visits < 2) return;
+  const show = () => { const c = $('#cookie-bar'); if (c && !c.hidden) return setTimeout(show, 1000); if (!Notify.on()) bar.hidden = false; };
+  setTimeout(show, 2500);
+  bar.addEventListener('click', async e => {
+    const b = e.target.closest('[data-nt]'); if (!b) return;
+    bar.hidden = true;
+    if (b.dataset.nt === 'yes') await Notify.toggle(); else { try { sessionStorage.setItem('pt_nt_snooze', '1'); } catch (x) {} }
+  });
+}
+
+/* --- Thông báo xã hội: có người theo dõi, gửi lời mời kết bạn, chấp nhận lời mời ---
+   Hiện thông báo nhỏ trên trang + thông báo trình duyệt khi tab ở nền (nếu đã bật "Bật thông báo"). Thông báo đến lúc offline hiện khi mở lại web.
+   Chấm đỏ trên avatar = số lời mời kết bạn đang chờ. */
+let socOff = [], socFor = null, socPending = 0;
+function ensureSocial() {
+  const id = me ? me.id : null;
+  if (id === socFor) return;
+  socOff.splice(0).forEach(f => f()); socFor = id; socPending = 0; paintBadge();
+  if (!id) return;
+  const get = k => { try { return localStorage.getItem(k); } catch (x) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (x) { /* bỏ qua */ } };
+  const watch = (col, where, kind, pick, text) => {
+    const key = 'pt_nt_' + kind + '_' + id; let seen = get(key) === null ? Date.now() : +get(key);   // lần đầu: chỉ ghi mốc, không báo dồn
+    set(key, seen);
+    socOff.push(Store.listen(col, { where }, async list => {
+      if (col === 'friends' && kind === 'req') { socPending = list.filter(x => x.status === 'pending').length; paintBadge(); }
+      const fresh = list.filter(x => pick(x) && (x.ats || x.ts || 0) > seen).sort((a, b) => (a.ats || a.ts) - (b.ats || b.ts));
+      if (!fresh.length) return;
+      seen = Math.max(...fresh.map(x => x.ats || x.ts || 0)); set(key, seen);
+      for (const x of fresh.slice(-3)) {
+        const who = x.from === id ? x.to : x.from; let name = 'Một người dùng';
+        try { const p = await Store.get('profiles', who); if (p && p.name) name = p.name; } catch (e) { /* giữ tên mặc định */ }
+        const msg = name + ' ' + text;
+        if (document.hidden) Notify.show('Pipe Traffic', msg, '#/u/' + who); else toast(msg);
+      }
+      if (fresh.length > 3) toast('Và ' + (fresh.length - 3) + ' thông báo khác');
+    }, () => {}));
+  };
+  watch('follows', ['to', '==', id], 'fol', () => true, 'đã bắt đầu theo dõi bạn');
+  watch('friends', ['to', '==', id], 'req', x => x.status === 'pending', 'đã gửi lời mời kết bạn');
+  watch('friends', ['from', '==', id], 'acc', x => x.status === 'accepted', 'đã chấp nhận lời mời kết bạn của bạn');
+}
+
+/* Chấm đỏ trên nút Chat khi admin vừa trả lời; tin nhắn của người đăng nhập cập nhật ngay (thời gian thực) */
+const paintBadge = () => {
+  const dm = window.DM ? DM.unread() : 0;
+  document.querySelectorAll('[data-chat-open]').forEach(a => a.classList.toggle('has-dot', !!me && (unread > 0 || dm > 0)));
+  document.querySelectorAll('.navuser').forEach(a => { a.classList.toggle('so-dot', !!me && socPending > 0); if (socPending > 0) a.dataset.n = socPending > 9 ? '9+' : socPending; else delete a.dataset.n; });
+};
+const markSeen = () => { if (me) localStorage.setItem('pt_seen_' + me.id, Date.now()); unread = 0; paintBadge(); };
+function ensureMsgs() {
+  const id = me ? me.id : null;
+  if (id === msgFor) return;
+  if (msgOff) { msgOff(); msgOff = null; }
+  if (reactOff) { reactOff(); reactOff = null; }
+  Msgx.setReacts([]);
+  msgFor = id; msgs = []; unread = 0; paintBadge();
+  if (!id) return;
+  let first = true;
+  msgOff = Store.listen('messages', { where: ['uid', '==', id] }, ms => {
+    if (!first) {   // tin admin mới đến lúc khung chat đang đóng hoặc tab đang ở nền thì báo
+      const known = new Set(msgs.map(m => m.id)), fresh = ms.filter(m => m.from === 'admin' && !m.recalled && !known.has(m.id));
+      if (fresh.length && !(chatOpen() && chatTab === 'admin' && !document.hidden)) { const m = fresh[fresh.length - 1]; Notify.show('Admin Pipe Traffic', m.text, 'chat'); }
+    }
+    first = false;
+    msgs = ms;
+    if (chatOpen() && chatTab === 'admin') { markSeen(); drawChat(); }
+    else { const seen = +localStorage.getItem('pt_seen_' + id) || 0; unread = ms.filter(m => m.from === 'admin' && m.ts > seen).length; paintBadge(); }
+  }, () => {});
+  reactOff = Store.listen('reacts', { where: ['th', '==', id] }, rs => { Msgx.setReacts(rs); if (chatOpen()) drawChat(); }, () => {});
+}
+
+function drawChat(busy) {
+  const log = $('#chatLog'), form = $('#chatForm'); if (!log || !form) return;
+  if (chatTab === 'dm') { DM.show(); document.querySelectorAll('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === 'dm')); return; }   // tab Mọi người: khung riêng (dm.js)
+  DM.hide();
+  Chat.header(chatTab, msgs);
+  document.querySelectorAll('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === chatTab));
+  const inp = form.t, btn = form.querySelector('button[type=submit]'), stick = !log.children.length || log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  if (chatTab === 'ai') {
+    const on = aiOn(); inp.disabled = btn.disabled = !on;
+    inp.placeholder = on ? 'Hỏi trợ lý về Pipe Traffic…' : 'Trợ lý sẽ được thêm sau';
+    log.innerHTML = (Chat.render(aiHist.map((m, i) => ({ id: 'ai:' + i, who: m.role === 'user' ? 'me' : 'ai', mine: m.role === 'user', ts: m.ts, text: m.text, media: m.media, recalled: m.recalled, list: m.r ? [{ uid: 'me', k: m.r }] : [], uid: 'me', av: Avatar.ai('sm') })))
+      || `<div class="pp-empty">${on ? 'Xin chào! Mình là trợ lý ảo của Pipe Traffic. Bạn muốn hỏi gì?<div class="pp-chips">' + ((window.PT_AI.suggest || []).map(q => `<button type="button" class="pp-chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')) + '</div>' : 'Trợ lý sẽ được thêm sau.'}</div>`) + (busy ? Chat.typing(Avatar.ai('sm')) : '');
+    log.scrollTop = log.scrollHeight; Chat.paint(log); return;
+  }
+  if (!me) {
+    inp.disabled = btn.disabled = true; inp.placeholder = 'Đăng nhập để nhắn tin cho admin';
+    log.innerHTML = '<div class="pp-empty">Đăng nhập để nhắn tin cho admin.<br><a class="pp-btn" href="#/login" data-chat-close>Đăng nhập</a></div>'; return;
+  }
+  inp.disabled = btn.disabled = false; inp.placeholder = 'Nhắn cho admin…';
+  log.innerHTML = Chat.render(msgs.map(m => ({ id: m.id, who: m.from === 'user' ? 'me' : 'them', mine: m.from === 'user', ts: m.ts, text: m.text, media: m.media, recalled: m.recalled, edited: m.edited, lk: m.lk, list: Msgx.get(m.id), uid: me.id, av: Avatar.admin('sm') }))) || '<div class="pp-empty">Chưa có tin nhắn. Hãy gửi tin đầu tiên.</div>';
+  if (stick) log.scrollTop = log.scrollHeight;
+  Chat.paint(log);
+}
+function openChat(tab) {
+  const p = $('#chatPop'); if (!p) return;
+  if (typeof toggleMobileMenu === 'function') toggleMobileMenu(true);   // mở chat thì đóng menu
+  if (window.Search) Search.close();
+  if (tab) chatTab = tab;
+  if (!chatBound) {
+    chatBound = true;
+    chatAt = Attach.composer({ form: $('#chatForm'), text: $('#chatForm').t, zone: $('#chatPop') });   // 📎 / kéo thả / Ctrl+V
+    $('#chatForm').onsubmit = async e => {
+      e.preventDefault(); const inp = e.target.t, btn = e.target.querySelector('button[type=submit]'), has = !!(chatAt && chatAt.has()), lk = +e.target._lk || 0, t = inp.value.trim() || (!has && e.submitter && e.submitter.classList.contains('ms-like') ? '👍' : '');
+      e.target._lk = 0;
+      if ((!t && !has) || inp.disabled || chatBusy) return;
+      if (chatTab === 'ai') {
+        let media = []; try { media = has ? await chatAt.build({ local: true }) : []; } catch (x) { toast(x.message); return; }   // chat AI: tệp chỉ hiện tại máy này
+        if (chatAt) chatAt.clear(); inp.value = ''; const before = aiHist.slice(); aiHist.push({ ts: Date.now(), role: 'user', text: t || Attach.txt(media), media }); drawChat(true);
+        try { aiHist.push({ ts: Date.now(), role: 'ai', text: t ? String(await window.PT_AI.ask(t, before)) + (media.length ? '\n\n(Mình chưa xem hay nghe được tệp đính kèm nên chỉ trả lời dựa trên chữ bạn viết.)' : '') : 'Mình đã nhận tệp của bạn nhưng hiện chưa xem được ảnh, video, tệp hay nghe được tin nhắn thoại. Bạn mô tả bằng chữ giúp mình nhé.' }); }
+        catch (x) { aiHist.push({ ts: Date.now(), role: 'ai', text: 'Trợ lý chưa trả lời được: ' + (x.message || x) }); }
+        drawChat(); inp.focus();
+      } else {
+        chatBusy = true; btn.disabled = true;
+        try {
+          const media = has ? await chatAt.build({ uid: me.id, by: 'user', progress: (i, n) => { btn.innerHTML = '<small class="ms-prog">' + i + '/' + n + '</small>'; } }) : [];
+          await Store.put('messages', { uid: me.id, userName: me.name, from: 'user', text: t || Attach.txt(media), ...(media.length ? { media } : {}), ...(lk > 1 && t === '👍' && !media.length ? { lk } : {}), projectId: '', projectName: '' });
+          inp.value = ''; if (chatAt) chatAt.clear();
+        } catch (x) { toast('Gửi chưa được: ' + x.message); }
+        chatBusy = false; btn.disabled = false; if (chatAt) chatAt.sync();
+      }
+    };
+  }
+  p.hidden = false; if (chatTab === 'admin') markSeen(); drawChat();
+  const log = $('#chatLog'); if (log) log.scrollTop = log.scrollHeight;
+  if (!$('#chatForm').t.disabled) setTimeout(() => $('#chatForm').t.focus(), 50);
+}
+const closeChat = () => { const p = $('#chatPop'); if (p) p.hidden = true; };
+const toggleChat = () => { const p = $('#chatPop'); if (p) p.hidden ? openChat() : closeChat(); };
+
+/* --- Popup Liên hệ: nội dung sửa trong admin (tab "Video & Liên hệ"), chưa nhập thì dùng nội dung mẫu --- */
+async function openContact() {
+  const m = $('#contact-modal'), body = $('#contactBody'); if (!m) return;
+  m.hidden = false; body.innerHTML = '<p>Đang tải…</p>';
+  let d = null;
+  try { d = await Promise.race([siteDoc('contact'), new Promise(ok => setTimeout(() => ok(null), 2500))]); } catch (e) {}
+  if (!m.hidden) body.innerHTML = Content.contact(d);
+}
+const closeContact = () => { const m = $('#contact-modal'); if (m) m.hidden = true; };
+
+/* --- Banner giới thiệu (popup): hiện 1 lần mỗi phiên khi vào trang chủ, tắt bằng ×, nút "Xem các dự án", bấm ra ngoài hoặc Esc.
+   Nội dung sửa trong index.html, <template id="tpl-hero">. Hiện không còn tự mở khi vào web (xem cuối file); muốn bật lại thì gọi showWelcome(). --- */
+function closeWelcome() { const m = $('#welcome-modal'); if (m) m.hidden = true; }
+/* Banner nhiều bước: giới thiệu -> tính năng kỹ thuật -> bảng so sánh hạ tầng. Bấm "Tiếp theo" để xem tiếp; bước nào cũng đóng được. */
+const WB_STEPS = ['tpl-hero', 'tpl-hero-features', 'tpl-hero-compare'];
+let wbI = 0;
+function wbDraw() {
+  const m = $('#welcome-modal'), body = $('#welcomeBody'); if (!m || !body) return;
+  const last = wbI === WB_STEPS.length - 1, vi = (a, b) => (window.I18N ? I18N.t(a, b) : a);
+  body.innerHTML = `<div class="wb-step">${tpl(WB_STEPS[wbI])}</div><div class="wb-nav">
+    ${wbI ? '<button type="button" class="wb-btn" data-wb-prev>← Quay lại</button>' : '<button type="button" class="wb-btn" data-welcome-close>Bỏ qua</button>'}
+    <span class="wb-dots" aria-hidden="true">${WB_STEPS.map((_, i) => `<i${i === wbI ? ' class="on"' : ''}></i>`).join('')}</span>
+    ${last ? '<button type="button" class="wb-btn wb-p" data-welcome-close>Xem các dự án</button>' : '<button type="button" class="wb-btn wb-p" data-wb-next>Tiếp theo →</button>'}</div>`;
+  const card = m.querySelector('.wb-card'); if (card) card.classList.toggle('wb-wide', wbI > 0);
+  const st = body.querySelector('.wb-step'); if (st) st.scrollTop = 0;
+}
+function openWelcome(i) {   // mở lại banner ở bước i (dùng cho link #/intro/<bước> và kết quả tìm kiếm)
+  const m = $('#welcome-modal'); if (!m) return; wbI = Math.max(0, Math.min(WB_STEPS.length - 1, +i || 0)); wbDraw(); m.hidden = false;
+}
+function showWelcome() {
+  const m = $('#welcome-modal'), body = $('#welcomeBody'); if (!m || !body || !tpl('tpl-hero')) return;
+  try { if (sessionStorage.getItem('pt_welcome')) return; sessionStorage.setItem('pt_welcome', '1'); } catch (x) { /* không lưu được thì vẫn hiện */ }
+  wbI = 0; wbDraw(); m.hidden = false;
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-welcome-close]') || e.target.id === 'welcome-modal') { closeWelcome(); return; }
+  if (e.target.closest('[data-wb-next]')) { wbI = Math.min(WB_STEPS.length - 1, wbI + 1); wbDraw(); return; }
+  if (e.target.closest('[data-wb-prev]')) { wbI = Math.max(0, wbI - 1); wbDraw(); return; }
+  if (e.target.closest('#welcome-modal a, #welcome-modal [data-chat-open]')) closeWelcome();   // bấm link / nút chat trong banner: đóng banner rồi đi tiếp
+  const qb = e.target.closest('[data-q]'); if (qb) { const f = $('#chatForm'); if (f && !f.t.disabled) { f.t.value = qb.dataset.q; f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true })); } return; }
+  const ct = e.target.closest('[data-ct]'); if (ct) { if (chatAt && chatTab !== ct.dataset.ct) chatAt.clear(); chatTab = ct.dataset.ct; if (chatTab === 'admin') markSeen(); drawChat(); return; }
+  if (e.target.closest('[data-chat-open]')) { e.preventDefault(); toggleChat(); return; }
+  if (e.target.closest('[data-chat-close]')) { closeChat(); return; }
+  if (e.target.closest('[data-contact]')) { e.preventDefault(); openContact(); return; }
+  if (e.target.closest('[data-contact-close]') || e.target.id === 'contact-modal') closeContact();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeWelcome(); closeContact(); closeChat(); }
+  const wm = $('#welcome-modal'); if (wm && !wm.hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) { if (e.key === 'ArrowRight' && wbI < WB_STEPS.length - 1) { wbI++; wbDraw(); } else if (e.key === 'ArrowLeft' && wbI > 0) { wbI--; wbDraw(); } }
+});
+
+/* --- Hồ sơ: đổi avatar. Ảnh cắt vuông, thu nhỏ 160px, lưu vào hồ sơ người dùng (users) và hiện cạnh tin nhắn trong chat --- */
+async function setAvatar(get) {
+  let url, msg = '';
+  try { url = await get(); } catch (x) { const e = $('#pfErr'); if (e) e.textContent = x.message; return; }
+  me.avatar = url; Store.setMe(me, true); renderAuth(); if (chatOpen()) drawChat();   // hiện ngay trên máy này
+  try {
+    const pr = await Store.profile(me.id);
+    Social.sync({ avatar: url });
+    if (pr) await Store.put('users', { ...pr, avatar: url }); else msg = 'Không tìm thấy hồ sơ trên máy chủ.';
+  } catch (x) { msg = 'Đã lưu trên máy này nhưng chưa đồng bộ lên máy chủ (' + (x.message || x.code) + '). Admin cần cập nhật Rules để cho phép đổi avatar.'; }
+  profile();
+  if (msg) $('#pfErr').textContent = msg; else toast(url ? 'Đã cập nhật avatar' : 'Đã xoá avatar');
+}
+async function profile() {
+  if (!me) { location.hash = '#/login'; return; }
+  const v = k => esc(me[k] || '');
+  const sel = g => (me.gender === g ? ' selected' : '');
+  wrap(`<a href="#/" class="plink">&larr; Trang chính</a>
+  <div class="card narrow pf">
+    <div id="pfAv">${Avatar.html(me, 'lg')}</div>
+    <h1>${esc(me.name)}</h1><p class="muted">${esc(me.email)}</p>
+    <input type="file" id="pfFile" accept="image/*" hidden>
+    <div class="row" style="justify-content:center;gap:10px"><button class="btn" id="pfPick">${Avatar.ok(me.avatar) ? 'Đổi avatar' : 'Chọn avatar'}</button>${Avatar.ok(me.avatar) ? '<button class="btn ghost" id="pfDel">Xoá ảnh</button>' : ''}</div>
+    <p class="muted pf-note">Ảnh được cắt vuông và thu nhỏ tự động, hiện cạnh tin nhắn của bạn trong khung chat.</p>
+    <div class="err" id="pfErr"></div>
+    <hr class="pf-hr">
+    <form id="pfForm" class="pf-form" autocomplete="off">
+      <h3>Thông tin cá nhân</h3>
+      <div class="pf-grid">
+        <div class="full"><label>Tên hiển thị</label><input name="name" required maxlength="40" value="${v('name')}"></div>
+        <div class="full"><label>Giới tính</label><select name="gender"><option${sel('Nam')}>Nam</option><option${sel('Nữ')}>Nữ</option><option${sel('Khác')}>Khác</option></select></div>
+        <div class="full"><label>Email (đăng nhập Google, không đổi được)</label><input value="${v('email')}" disabled></div>
+      </div>
+      <button class="btn pf-save" id="pfSave">Lưu thông tin</button>
+      <div class="err" id="pfFormErr"></div>
+    </form></div>`);
+  $('#pfPick').onclick = () => $('#pfFile').click();
+  $('#pfFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) setAvatar(() => Media.avatar(f, 160, .82)); };
+  if ($('#pfDel')) $('#pfDel').onclick = () => setAvatar(async () => '');
+
+  // Điền sẵn thông tin đầy đủ từ máy chủ (bản lưu trên máy này có thể thiếu một số trường)
+  const form = $('#pfForm'); let server = null;
+  Store.profile(me.id).then(pr => {
+    server = pr; if (!pr || !document.body.contains(form)) return;
+    ['name', 'gender'].forEach(k => { const el = form.elements[k]; if (el && pr[k] && !el.dataset.touched && !el.value) el.value = pr[k]; });
+  }).catch(() => {});
+  form.addEventListener('input', e => { e.target.dataset.touched = 1; });
+  form.onsubmit = async e => {
+    e.preventDefault(); const err = $('#pfFormErr'), btn = $('#pfSave'); err.textContent = '';
+    const f = new FormData(form), d = { name: f.get('name').trim(), gender: f.get('gender') };
+    if (!d.name) { err.textContent = 'Tên hiển thị không được để trống.'; return; }
+    btn.disabled = true; btn.textContent = 'Đang lưu…';
+    try {
+      const pr = server || await Store.profile(me.id);
+      if (!pr) throw new Error('Không tìm thấy hồ sơ trên máy chủ.');
+      await Store.put('users', { ...pr, ...d });
+      Social.sync({ name: d.name });
+      Object.assign(me, d); Store.setMe(me, true); renderAuth(); if (chatOpen()) drawChat();
+      toast('Đã cập nhật thông tin'); profile();
+    } catch (x) {
+      err.textContent = 'Chưa lưu được: ' + (x.message || x.code) + '. Nếu lỗi là "permission", admin cần cập nhật Firestore Rules để cho phép người dùng sửa hồ sơ của mình.';
+      btn.disabled = false; btn.textContent = 'Lưu thông tin';
+    }
+  };
+}
+
+/* --- Điều hướng (hash), mỗi mục trên menu là một TRANG RIÊNG nhưng vẫn là một file SPA ---
+   #/  ·  #/p/<id>  ·  #/login  ·  #/profile  ·  #/specs  #/journey  #/problems  #/team  #/video  #/faq  #/comments */
+const PAGES = ['specs', 'journey', 'problems', 'team', 'video', 'faq'];   // bỏ 'comments' (đã gộp vào video)
+const routes = { '': home, saved, p: project, u: id => Social.page(id, { wrap, card: ycard, stats: projStats }), login, profile, privacy, search: id => Search.page(id) };
+async function route() {
+  const [r, id] = location.hash.replace(/^#\/?/, '').split('/');
+  if (r === 'about') { location.replace('#/' + (id || '')); return; }       // link cũ #/about/team -> #/team
+  if (r === 'intro') { location.replace('#/'); setTimeout(() => openWelcome(id), 150); return; }   // link #/intro/1 -> về trang chủ và mở banner ở bước đó
+  if (r === 'chat') { location.replace('#/'); setTimeout(() => openChat(), 100); return; }   // link cũ #/chat -> về trang chủ và mở popup chat
+  if (r === 'comments') { location.replace('#/video'); return; }            // link cũ #/comments -> trang Video
+  if (me && me.agreed === false && r !== 'privacy') { location.replace('#/privacy'); return; }   // chưa đồng ý cam kết thì chỉ vào được trang này
+  if (r !== 'u') Social.restoreMenu();   // rời trang cá nhân thì trả lại menu của Pipe Traffic
+  stopLive(); renderAuth(); if (window.paintSettings) window.paintSettings(); ensureMsgs(); ensureSocial(); DM.sync(); paintBadge(); toggleMobileMenu(true);
+  setActive(PAGES.includes(r) ? r : (r === '' || r === 'p' ? 'projects' : ''));
+  window.scrollTo(0, 0);
+  try {
+    if (PAGES.includes(r)) {
+      app.dataset.view = r;
+      // trang video = video bên trái + bình luận bên phải (kiểu YouTube)
+      app.innerHTML = r === 'video'
+        ? `<div class="pt-20"><section id="video" class="bg-white w-full" data-autotr style="padding:40px 0 28px">${Content.video(null)}</section><div id="cmtVideo" class="px-4" style="padding-bottom:72px"></div></div>`
+        : `<div class="pt-20"${['journey', 'team', 'faq'].includes(r) ? ' data-autotr' : ''}>${tpl('tpl-' + r)}</div>`;
+      const jobs = [fillContent(r)];
+      if (r === 'video') jobs.push(Cmt.mount($('#cmtVideo'), 'video'));
+      Promise.allSettled(jobs).then(() => Search.applyFind());   // tìm kiếm: tô từ khoá + cuộn tới đoạn được chọn
+    } else {
+      app.dataset.view = r || 'home';
+      if (r === 'p') app.innerHTML = '<div class="pt-app pt-32"><div class="loading">Đang tải…</div></div>';
+      await (routes[r || ''] || home)(id);
+      Search.applyFind();
+    }
+  } catch (e) { wrap('<p class="err">Lỗi tải dữ liệu: ' + esc(e.message) + '</p>'); }
+}
+app.innerHTML = '<div class="pt-app pt-32"><div class="loading">Đang tải…</div></div>';
+const hideSplash = () => { const s = $('#splash'); if (s) { s.classList.add('off'); setTimeout(() => s.remove(), 500); } };
+(async () => {
+  try {
+    await Store.init(); me = Store.me(); applyLinks(); addEventListener('hashchange', route);
+    if (me) Store.profile(me.id).then(pr => { if (me && pr && Avatar.ok(pr.avatar) && pr.avatar !== me.avatar) { me.avatar = pr.avatar; Store.setMe(me, true); renderAuth(); if (chatOpen()) drawChat(); } }).catch(() => {});
+    addEventListener('pt-badge', () => paintBadge());
+    addEventListener('pt-me', () => { me = Store.me(); renderAuth(); if (chatOpen()) drawChat(); });   // trang cá nhân đổi tên / logo
+    if (me) Social.ensureProfile(me);
+    Notify.paint(); Notify.watchUpdates();
+    await Promise.race([route(), new Promise(r => setTimeout(r, 4000))]);   // chờ tối đa 4 giây rồi mở trang
+  } catch (e) { wrap('<p class="err">Trang chưa chạy được: ' + esc(e.message) + '. Nhấn Ctrl+Shift+R; nếu vẫn lỗi hãy báo lại dòng này.</p>'); }
+  hideSplash(); askNotify();
+  if (!/^#\/(login|privacy)/.test(location.hash) && !(me && me.agreed === false)) setTimeout(showWelcome, 350);   // banner chào nhiều bước: hiện 1 lần mỗi phiên khi vào web
+})();
+
+
+/* ===== v19: nút trên thanh dưới (điện thoại), tự nối lại Firebase, ô chọn bo góc ===== */
+(function () {
+  // Giao diện tối / ngôn ngữ trên thanh dưới điện thoại
+  const paintMb = () => {
+    const th = window.I18N && I18N.theme && I18N.theme() === 'dark', lg = window.I18N && I18N.lang && I18N.lang();
+    document.querySelectorAll('[data-mb-theme] i').forEach(i => { i.className = 'fa-solid ' + (th ? 'fa-sun' : 'fa-moon'); });
+    document.querySelectorAll('[data-mb-lang] b').forEach(b => { b.textContent = String(lg || 'vi').toUpperCase(); });
+  };
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-mb-theme]')) { I18N.setTheme(I18N.theme() === 'dark' ? 'light' : 'dark'); paintMb(); }
+    else if (e.target.closest('[data-mb-lang]')) { I18N.set(I18N.lang() === 'en' ? 'vi' : 'en'); paintMb(); }
+  });
+  addEventListener('pt-lang', paintMb); paintMb();
+
+  // Điện thoại hay mất mạng lúc mới vào: khi có mạng lại / quay lại tab thì tự kết nối lại Firebase, không cần tải lại trang
+  let trying = false;
+  const reconnect = async () => {
+    if (trying || !Store.wantsFirebase || Store.mode === 'firebase') return;
+    trying = true;
+    try { if (await Store.retry()) { msgFor = undefined; ensureMsgs(); Notify.watchUpdates(); route(); } } catch (x) { /* thử lại lần sau */ }
+    trying = false;
+  };
+  addEventListener('online', reconnect);
+  addEventListener('pageshow', e => { if (e.persisted) reconnect(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reconnect(); });
+  setTimeout(reconnect, 3000);
+})();
+
+/* --- Ô chọn (select) tự vẽ: danh sách thả xuống bo góc, nối liền với ô phía trên --- */
+(function () {
+  const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  if (d && d.set) Object.defineProperty(HTMLSelectElement.prototype, 'value', { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); if (this._psSync) this._psSync(); } });
+  const closeAll = except => document.querySelectorAll('.ps.open').forEach(w => { if (w !== except) { w.classList.remove('open'); w.querySelector('.ps-list').hidden = true; w.querySelector('.ps-btn').setAttribute('aria-expanded', 'false'); } });
+  function mk(sel) {
+    if (sel.dataset.ps || sel.multiple || sel.size > 1 || sel.closest('[data-native]')) return;
+    sel.dataset.ps = '1';
+    const w = document.createElement('div'), b = document.createElement('button'), l = document.createElement('div');
+    w.className = 'ps'; b.type = 'button'; b.className = 'ps-btn'; b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
+    l.className = 'ps-list'; l.setAttribute('role', 'listbox'); l.hidden = true;
+    sel.parentNode.insertBefore(w, sel); w.append(sel, b, l);
+    sel.classList.add('ps-native'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    const label = () => { const o = sel.options[sel.selectedIndex]; b.innerHTML = '<span></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>'; b.firstChild.textContent = o ? o.text : ''; b.disabled = sel.disabled; };
+    const fill = () => { l.innerHTML = ''; [...sel.options].forEach((o, i) => { const it = document.createElement('button'); it.type = 'button'; it.setAttribute('role', 'option'); it.dataset.i = i; it.textContent = o.text; it.disabled = o.disabled; if (i === sel.selectedIndex) { it.className = 'on'; it.setAttribute('aria-selected', 'true'); } l.appendChild(it); }); };
+    const open = () => { closeAll(w); fill(); label(); l.hidden = false; w.classList.add('open'); b.setAttribute('aria-expanded', 'true'); const on = l.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); };
+    b.onclick = () => (l.hidden ? open() : closeAll());
+    l.onclick = e => { const it = e.target.closest('[data-i]'); if (!it || it.disabled) return; sel.selectedIndex = +it.dataset.i; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); label(); closeAll(); b.focus(); };
+    w.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); b.focus(); } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && l.hidden) { e.preventDefault(); open(); } });
+    sel.addEventListener('change', label); if (sel.form) sel.form.addEventListener('reset', () => setTimeout(label, 0));
+    sel._psSync = label; label();
+  }
+  document.addEventListener('click', e => { if (!e.target.closest('.ps')) closeAll(); });
+  let tm = 0; const scan = () => document.querySelectorAll('#app select').forEach(mk);
+  new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(scan, 20); }).observe(document.getElementById('app'), { childList: true, subtree: true });
+  scan();
+})();
