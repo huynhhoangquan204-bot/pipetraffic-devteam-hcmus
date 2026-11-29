@@ -25,12 +25,12 @@
     if (open) { fitSideMenu(); if (typeof closeChat === 'function') closeChat(); if (window.Search) Search.close(); }   // mở menu thì đóng chat + gợi ý tìm kiếm
   }
 
-  // Menu luôn dừng ở mép trên Footer: khi cuộn tới cuối trang, đáy menu được đẩy lên theo   // <--- THÊM MỚI
+  // Menu luôn bám đáy thanh trên và kéo dài hết chiều cao cửa sổ (kể cả khi cửa sổ bị kéo dẹt)
   function fitSideMenu() {
-    const m = $('#mobile-menu'), f = document.querySelector('footer');
-    if (!m || !f) return;
-    const nv = document.querySelector('nav.glass-card'); if (nv) m.style.top = Math.max(0, nv.getBoundingClientRect().bottom) + 'px';   // luôn bám đúng đáy thanh trên, dù cửa sổ hẹp
-    m.style.bottom = Math.max(0, window.innerHeight - f.getBoundingClientRect().top) + 'px';
+    const m = $('#mobile-menu'); if (!m) return;
+    const nv = document.querySelector('nav.glass-card');
+    m.style.top = (nv ? Math.max(0, nv.getBoundingClientRect().bottom) : 80) + 'px';
+    m.style.bottom = '0px';
   }
   window.addEventListener('scroll', fitSideMenu, { passive: true });
   window.addEventListener('resize', fitSideMenu);
@@ -39,6 +39,26 @@
     const m = $('#mobile-menu');
     if (m && m.classList.contains('open') && !e.target.closest('#mobile-menu, #mobile-menu-btn')) toggleMobileMenu(true);
   });
+
+  /* --- Cài đặt trong menu ☰: ngôn ngữ, giao diện, thông báo (dùng lại các nút gốc của i18n.js / app.js) --- */
+  function paintSettings() {
+    const box = $('#menuSettings'); if (!box) return;
+    const en = window.I18N && I18N.lang() === 'en', dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const row = 'class="block w-full text-left py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100"';
+    box.innerHTML = `<div class="mn-h">Cài đặt</div>
+      <button type="button" data-set="lang" ${row}><i class="fa-solid fa-globe text-sky-500 mr-2"></i> Ngôn ngữ: ${en ? 'English' : 'Tiếng Việt'}</button>
+      <button type="button" data-set="theme" ${row}><i class="fa-solid ${dark ? 'fa-sun' : 'fa-moon'} text-sky-500 mr-2"></i> Giao diện: ${dark ? 'Tối' : 'Sáng'}</button>
+      <button type="button" data-notify class="nt-row block w-full text-left py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100"><i class="fa-regular fa-bell-slash text-slate-400 mr-2"></i><span class="nt-t">Bật thông báo</span></button>`;
+    if (typeof window.paintNotify === 'function') window.paintNotify();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-set]'); if (!b) return;
+    const id = b.dataset.set === 'lang' ? 'langBtn' : 'themeBtn', btn = document.getElementById(id);
+    if (btn) btn.click();
+    setTimeout(paintSettings, 60);
+  });
+  window.addEventListener('pt-lang', () => setTimeout(paintSettings, 30));
+  document.addEventListener('DOMContentLoaded', () => { paintSettings(); setTimeout(paintSettings, 600); });
 
   /* --- Tab 4.1 – 4.4 (mục Problems) --- */
   function switchTab(name) {
@@ -187,5 +207,5 @@
   })();
 
   // Các hàm được gọi từ onclick="..." trong HTML phải nằm trên window
-  Object.assign(window, { toggleMobileMenu, switchTab, openMemberModal, closeMemberModal, setRating, toggleIdentityFields, updateCharCount, addEmoji, handleCommentSubmit, loadCommentsFromSheet });
+  Object.assign(window, { paintSettings, toggleMobileMenu, switchTab, openMemberModal, closeMemberModal, setRating, toggleIdentityFields, updateCharCount, addEmoji, handleCommentSubmit, loadCommentsFromSheet });
 })();
