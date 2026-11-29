@@ -13,6 +13,7 @@
   /* ---------- Tiện ích ---------- */
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = s => document.querySelector(s);
+  const $id = id => document.getElementById(id);
   const say = m => { if (typeof window.toast === 'function') window.toast(m); else alert(m); };
   const hideEmail = s => String(s ?? '').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '•••');
   const okImg = x => typeof x === 'string' && x.length < 900000 && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(x);
@@ -98,8 +99,8 @@
   let ctx = null, P = null, D = null, token = 0;
   let view = { id: '', tab: 'home', edit: false };
   let mg = { pid: '', uid: '', bg: '', files: [], links: '' };
-  let ed = { sec: 'journey', id: '', photo: '', cover: '' };
-  const resetState = () => { mg = { pid: '', uid: '', bg: '', files: [], links: '' }; ed = { sec: 'journey', id: '', photo: '', cover: '' }; };
+  let ed = { grp: '', sec: 'journey', id: '', photo: '', cover: '', pid: '' };
+  const resetState = () => { mg = { pid: '', uid: '', bg: '', files: [], links: '' }; ed = { grp: '', sec: 'journey', id: '', photo: '', cover: '', pid: '' }; };
 
   async function load(p) {
     const m = cur(), own = !!m && m.id === p.id, L = (c, w) => Store.list(c, { where: w }).catch(() => []);
@@ -125,7 +126,7 @@
     if (tk !== token) return;
     paint();
   }
-  async function reload() { D = await load(P); paint(); if (window.Search && Search.reset) Search.reset(); }
+  async function reload() { D = await load(P); paint(); if (cm.open) composer(); if (window.Search && Search.reset) Search.reset(); }
 
   /* ---------- Nội dung sửa được của từng trang (giống admin → Nội dung / Video & Liên hệ) ---------- */
   const SEC = {
@@ -137,6 +138,12 @@
       fields: [['text', 'Nội dung nhận xét', 'area'], ['name', 'Tên', 'text'], ['title', 'Chức danh', 'text'], ['stars', 'Số sao', 'stars']] },
     faq: { name: 'FAQ', opt: [], label: x => x.q,
       fields: [['q', 'Câu hỏi', 'text'], ['a', 'Trả lời (có thể **in đậm**)', 'area']] },
+    specs: { name: 'Hướng dẫn sử dụng', single: true, opt: [],
+      fields: [['title', 'Tiêu đề', 'text'], ['body', 'Nội dung (mỗi dòng một đoạn, có thể **in đậm**)', 'lines']] },
+    rules: { name: 'Nguyên tắc', opt: ['text'], label: x => x.title,
+      fields: [['title', 'Nguyên tắc', 'text'], ['text', 'Giải thích', 'area']] },
+    problems: { name: 'Bài toán & giải pháp', single: true, opt: ['solution'],
+      fields: [['title', 'Tiêu đề', 'text'], ['problem', 'Bài toán (mỗi dòng một đoạn)', 'lines'], ['solution', 'Giải pháp (mỗi dòng một đoạn)', 'lines']] },
     video: { name: 'Video', single: true, opt: ['tag', 'videoUrl', 'cover', 'playTitle', 'playSub', 'scenes', 'scenesTitle'],
       fields: [['tag', 'Dòng nhỏ phía trên tiêu đề', 'text'], ['title', 'Tiêu đề', 'text'],
         ['videoUrl', 'Link video (YouTube, Vimeo, Google Drive hoặc .mp4). Để trống thì chỉ hiện ảnh bìa', 'text', 'https://www.youtube.com/watch?v=...'],
@@ -148,8 +155,8 @@
         ['rows', 'Các dòng liên hệ: mỗi dòng dạng  Nhãn | Giá trị  (vd: Email | ban@gmail.com, Facebook | https://facebook.com/...). Email, số điện thoại và link tự thành liên kết bấm được', 'lines'],
         ['note', 'Ghi chú cuối', 'area']] }
   };
-  const secList = k => Content.sort((D.uc || []).filter(x => x.sec === k));
-  const secDoc = k => (D.uc || []).find(x => x.id === P.id + '_' + k) || null;
+  const secList = k => Content.sort((D.uc || []).filter(x => x.sec === k && x.projectId === ed.pid));
+  const secDoc = k => (D.uc || []).find(x => x.id === ed.pid + '_' + k) || null;
 
   function fieldHtml(S, f, v) {
     const [k, l, t, ph] = f, req = S.opt.includes(k) ? '' : 'required';
@@ -197,10 +204,11 @@
     const mainsL = d.projs.filter(x => x.kind !== 'sub'), subsL = d.projs.filter(x => x.kind === 'sub');
     const cnt = k => SEC[k].single ? (secDoc(k) ? 1 : 0) : secList(k).length;
     if (tab === 'home') {
-      const tile = (k, l, n) => `<button type="button" class="so-tile" data-so="tab" data-tab="${k}"><b>${n}</b><span>${l}</span></button>`;
-      body = `<div class="card"><h3 class="so-h" style="margin-top:0">Giới thiệu</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">${p.bio ? esc(hideEmail(p.bio)) : '<span class="muted">Chưa có giới thiệu.</span>'}</p></div>
-        <div class="so-tiles">${tile('main', 'Dự án chính', mainsL.length)}${tile('sub', 'Dự án phụ', subsL.length)}${tile('journey', 'Hành trình', cnt('journey'))}${tile('team', 'Thành viên', cnt('team'))}${tile('faq', 'FAQ', cnt('faq'))}</div>`
-        + (own && !d.projs.length ? '<div class="banner">Mở ☰ → “Quản lý dự án” để đăng dự án đầu tiên, và “Sửa nội dung” để viết Hành trình, Thành viên, FAQ, Video, Liên hệ của bạn.</div>' : '');
+      const feed = [...d.projs].sort((x, y) => (y.ts || 0) - (x.ts || 0));
+      const comp = own ? `<div class="card so-comp"><div class="so-cb">${Avatar.html(p, 'sm')}<button type="button" class="so-cin" data-so="compose">Bạn đang nghĩ gì? Đăng dự án mới…</button></div>
+        <div class="so-cq"><button type="button" data-so="compose" data-kind="main"><i class="fa-solid fa-folder-open" style="color:#0ea5e9"></i> Dự án chính</button><button type="button" data-so="compose" data-kind="sub"><i class="fa-solid fa-folder-tree" style="color:#6366f1"></i> Dự án phụ</button><button type="button" data-so="weekly"><i class="fa-solid fa-calendar-week" style="color:#f59e0b"></i> Cập nhật tuần</button></div></div>` : '';
+      body = `<div class="card"><h3 class="so-h" style="margin-top:0">Giới thiệu</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">${p.bio ? esc(hideEmail(p.bio)) : '<span class="muted">Chưa có giới thiệu.</span>'}</p></div>${comp}
+        <h3 class="so-h">Bài viết <small>(${feed.length})</small></h3>` + (feed.length ? `<div class="yt-grid">${feed.map(x => ctx.card(x, d.st, byId)).join('')}</div>` : '<p class="muted">Chưa có bài viết nào.</p>');
     } else if (tab === 'main') body = section('Dự án chính', mainsL);
     else if (tab === 'sub') body = section('Dự án phụ', subsL);
     else if (tab === 'journey') {
@@ -245,7 +253,7 @@
       <div class="so-body">${body}</div></div>`);
     wire(); setMenu();
     if (tab === 'manage' && own) manage();
-    if (tab === 'edit' && own) editor();
+    if (pendingEdit && own) { const x = pendingEdit; pendingEdit = ''; openComposer(x); }
   }
 
   function wire() {
@@ -276,6 +284,8 @@
           await reload(); return;
         }
         if (m.id !== P.id) return;   // các thao tác dưới đây chỉ dành cho chủ trang
+        if (k === 'compose') { openComposer('', b.dataset.kind); return; }
+        if (k === 'weekly') { view.tab = 'manage'; paint(); window.scrollTo(0, 0); return; }
         if (k === 'cover') pick(async f => { try { P = await saveProf(P, { cover: await shrink(f, 1280, .78, 230000) }); paint(); say('Đã đổi ảnh bìa'); } catch (x) { say(x.message || x.code); } });
         else if (k === 'avatar') pick(async f => { try { P = await saveProf(P, { avatar: await Media.avatar(f, 160, .82) }); paint(); say('Đã đổi logo'); } catch (x) { say(x.message || x.code); } });
         else if (k === 'nocover') { P = await saveProf(P, { cover: '' }); paint(); say('Đã xoá ảnh bìa'); }
@@ -302,15 +312,15 @@
   function setMenu() {   // thay nội dung menu ☰ của Pipe Traffic bằng menu của chủ trang
     const el = $('#mobile-menu'); if (!el || !P) return;
     if (!mainMenu) mainMenu = el.innerHTML;
-    const m = cur(), own = !!m && m.id === P.id, cls = 'block w-full text-left py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100';
-    el.innerHTML = `<a href="#/" onclick="toggleMobileMenu(true)" class="${cls} so-back"><i class="fa-solid fa-arrow-left text-sky-500 mr-2"></i> Về trang Pipe Traffic</a>
-      <div class="so-mu">${Avatar.html(P, 'sm')}<b>${esc(hideEmail(P.pageName || P.name))}</b></div>`
-      + [...MENU, ...(own ? MENU_OWN : [])].map(([k, ic, l]) => `<button type="button" data-sotab="${k}" class="${cls}${view.tab === k ? ' so-m-on' : ''}"><i class="fa-solid ${ic} text-sky-500 mr-2"></i> ${l}</button>`).join('')
-      + '<div id="authSlotM"></div>';
+    const cls = 'block w-full text-left py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100';
+    el.innerHTML = [['home', 'fa-house', 'Trang cá nhân'], ['followers', 'fa-user-group', 'Người theo dõi'], ['friends', 'fa-user-check', 'Bạn bè']]
+      .map(([k, ic, l]) => `<button type="button" data-sotab="${k}" class="${cls}${view.tab === k ? ' so-m-on' : ''}"><i class="fa-solid ${ic} text-sky-500 mr-2"></i> ${l}</button>`).join('')
+      + '<div id="menuSettings"></div><div id="authSlotM"></div>';
+    if (window.paintSettings) window.paintSettings();
     if (typeof renderAuth === 'function') renderAuth();
   }
   function restoreMenu() {   // rời trang cá nhân: trả lại menu của Pipe Traffic
-    const el = $('#mobile-menu'); if (el && mainMenu) { el.innerHTML = mainMenu; mainMenu = null; }
+    const el = $('#mobile-menu'); if (el && mainMenu) { el.innerHTML = mainMenu; mainMenu = null; if (window.paintSettings) window.paintSettings(); }
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-sotab]'); if (!b || !P) return;
@@ -404,11 +414,12 @@
   }
 
   /* ---------- Sửa nội dung trang: Hành trình / Thành viên / Đánh giá / FAQ (danh sách) + Video / Liên hệ (một tài liệu) ---------- */
-  function editor() {
-    const box = $('#soEd'); if (!box) return;
+  function editor(box) {
+    box = box || $id('cmBody'); if (!box) return;
     const S = SEC[ed.sec], p = P;
-    const tabs = `<div class="row" style="justify-content:flex-start;gap:8px;margin-bottom:14px;flex-wrap:wrap">${Object.entries(SEC).map(([k, v]) => `<button type="button" class="btn ${k === ed.sec ? '' : 'ghost'} sm" data-es="${k}">${v.name}</button>`).join('')}</div>`;
-    const bindTabs = () => box.querySelectorAll('[data-es]').forEach(b => b.onclick = () => { ed = { sec: b.dataset.es, id: '', photo: '', cover: '' }; editor(); });
+    const gk = GROUPS[ed.grp] || [ed.sec];
+    const tabs = gk.length < 2 ? '' : `<div class="row" style="justify-content:flex-start;gap:8px;margin-bottom:14px;flex-wrap:wrap">${gk.map(k => `<button type="button" class="btn ${k === ed.sec ? '' : 'ghost'} sm" data-es="${k}">${SEC[k].name}</button>`).join('')}</div>`;
+    const bindTabs = () => box.querySelectorAll('[data-es]').forEach(b => b.onclick = () => { ed = { grp: ed.grp, pid: ed.pid, sec: b.dataset.es, id: '', photo: '', cover: '' }; editor(box); });
     const prevImg = (kind, get, set) => {   // xem trước + chọn ảnh (team: photo, video: cover)
       const pv = () => { const el = $('#' + kind + 'Prev'); if (el) el.innerHTML = get() ? `<div class="pth"><img src="${esc(get())}" alt=""><button type="button" id="${kind}Rm" aria-label="Bỏ ảnh">×</button></div>` : ''; const r = $('#' + kind + 'Rm'); if (r) r.onclick = () => { set(''); pv(); }; };
       pv();
@@ -424,26 +435,26 @@
     });
 
     if (S.single) {   // Video / Liên hệ
-      const doc = secDoc(ed.sec), v = { ...(Content.defaults[ed.sec] || {}), ...(doc || {}) };
+      const doc = secDoc(ed.sec), v = { ...(doc || {}) };
       if (ed.cover === '' && v.cover && String(v.cover).startsWith('data:')) ed.cover = v.cover;
-      box.innerHTML = `<h2 style="margin-top:0">Sửa nội dung trang</h2>${tabs}${doc ? '' : '<div class="banner">Mục này chưa có dữ liệu của bạn. Form đã điền sẵn nội dung mẫu; sửa rồi bấm Lưu.</div>'}
-        <div class="card"><h2>${S.name}</h2><form id="edF">${S.fields.map(f => fieldHtml(S, f, v[f[0]])).join('')}<button class="btn">Lưu</button>${doc ? ' <button type="button" class="btn danger" id="edReset">Xoá, dùng lại nội dung mẫu</button>' : ''}</form></div>`;
+      box.innerHTML = `${tabs}
+        <div class="card"><h2>${S.name}</h2><form id="edF">${S.fields.map(f => fieldHtml(S, f, v[f[0]])).join('')}<button class="btn">Lưu</button>${doc ? ' <button type="button" class="btn danger" id="edReset">Xoá mục này</button>' : ''}</form></div>`;
       bindTabs(); prevImg('cover', () => ed.cover, x => { ed.cover = x; });
       $('#edF').onsubmit = async ev => {
         ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target)), o = {}; collectFields(f, o);
         if (o.videoUrl && !/^https?:\/\/\S+$/i.test(o.videoUrl)) return say('Link video phải bắt đầu bằng https://');
         if (o.cover && !/^(https?:\/\/\S+|data:image\/)/i.test(o.cover)) return say('Link ảnh bìa phải bắt đầu bằng https://');
         if (ed.sec === 'contact' && !o.rows.length) return say('Hãy nhập ít nhất một dòng liên hệ');
-        try { await Store.put('ucontent', { ...(doc || {}), ...o, id: p.id + '_' + ed.sec, sec: ed.sec, ownerUid: p.id }); } catch (x) { return say(x.message || x.code); }
+        try { await Store.put('ucontent', { ...(doc || {}), ...o, id: ed.pid + '_' + ed.sec, sec: ed.sec, ownerUid: p.id, projectId: ed.pid }); } catch (x) { return say(x.message || x.code); }
         say('Đã lưu'); reload();
       };
-      if ($('#edReset')) $('#edReset').onclick = async () => { if (confirm('Xoá nội dung đã nhập và dùng lại nội dung mẫu?')) { try { await Store.del('ucontent', doc.id); } catch (x) { return say(x.message || x.code); } ed.cover = ''; say('Đã quay về nội dung mẫu'); reload(); } };
+      if ($('#edReset')) $('#edReset').onclick = async () => { if (confirm('Xoá nội dung mục này?')) { try { await Store.del('ucontent', doc.id); } catch (x) { return say(x.message || x.code); } ed.cover = ''; say('Đã xoá'); reload(); } };
       return;
     }
 
     const list = secList(ed.sec), e = list.find(x => x.id === ed.id) || {};
     if (ed.id && e.id && !ed.photo && e.photo && String(e.photo).startsWith('data:')) ed.photo = e.photo;
-    box.innerHTML = `<h2 style="margin-top:0">Sửa nội dung trang</h2>${tabs}
+    box.innerHTML = `${tabs}
       <div class="card"><h2>${e.id ? 'Sửa' : 'Thêm'}: ${S.name}</h2><form id="edF">${S.fields.map(f => fieldHtml(S, f, e[f[0]])).join('')}
       <button class="btn">${e.id ? 'Lưu thay đổi' : 'Thêm'}</button>${e.id ? ' <button type="button" class="btn ghost" id="edX">Huỷ</button>' : ''}</form></div>
       <div class="card" style="margin-top:14px">${list.map((x, i) => `<div class="item"><div style="min-width:0"><b>${esc(S.label(x))}</b></div>
@@ -455,7 +466,7 @@
       if (o.photo && !/^(https?:\/\/|data:image\/)/i.test(o.photo)) return say('Link ảnh phải bắt đầu bằng https://');
       if (!e.id && list.length >= 60) return say('Mỗi mục tối đa 60 dòng');
       o.order = e.id ? e.order ?? list.length * 10 : (list.reduce((m, x) => Math.max(m, x.order ?? 0), -10) + 10);
-      try { await Store.put('ucontent', { ...e, ...o, sec: ed.sec, ownerUid: p.id }); } catch (x) { return say(x.message || x.code); }
+      try { await Store.put('ucontent', { ...e, ...o, sec: ed.sec, ownerUid: p.id, projectId: ed.pid }); } catch (x) { return say(x.message || x.code); }
       ed.id = ''; ed.photo = ''; say('Đã lưu'); reload();
     };
     if ($('#edX')) $('#edX').onclick = () => { ed.id = ''; ed.photo = ''; editor(); };
@@ -469,10 +480,106 @@
     });
   }
 
+  /* ---------- Thanh đăng bài (popup kiểu Facebook): tạo / sửa dự án + từng mục nội dung của dự án ---------- */
+  const GROUPS = { specs: ['specs'], journey: ['journey'], team: ['team', 'rules'], problems: ['problems'], video: ['video'], faq: ['reviews', 'faq'], contact: ['contact'] };
+  const CBTN = [['cover', 'fa-image', 'Ảnh bìa', '#22c55e'], ['overview', 'fa-sliders', 'Tổng quan', '#0ea5e9'], ['specs', 'fa-book-open', 'Hướng dẫn sử dụng', '#6366f1'],
+    ['journey', 'fa-timeline', 'Hành trình', '#f59e0b'], ['team', 'fa-users', 'Thành viên & nguyên tắc', '#ec4899'], ['problems', 'fa-lightbulb', 'Bài toán & giải pháp', '#eab308'],
+    ['video', 'fa-circle-play', 'Video & bình luận', '#ef4444'], ['faq', 'fa-circle-question', 'Đánh giá & FAQ', '#14b8a6'], ['contact', 'fa-address-book', 'Liên hệ', '#3b82f6']];
+  const cbName = k => (CBTN.find(x => x[0] === k) || [])[2] || '';
+  let cm = { open: false, pid: '', view: 'main', dr: null }, pendingEdit = '';
+  const draftOf = e => ({ name: e.name || '', desc: e.desc || '', kind: e.kind === 'sub' ? 'sub' : 'main', parentId: e.parentId || '', status: e.status || 'Đang làm', progress: pct(e.progress), bg: okImg(e.bgImg) ? e.bgImg : '' });
+  function openComposer(pid, kind) {
+    const e = D.projs.find(x => x.id === pid) || {};
+    cm = { open: true, pid: pid || '', view: 'main', dr: draftOf(e) };
+    if (!pid && kind) cm.dr.kind = kind;
+    resetState(); composer();
+  }
+  function closeComposer() { cm.open = false; const o = $id('cmOv'); if (o) o.remove(); document.body.classList.remove('cm-lock'); }
+  async function saveDraft() {
+    const dr = cm.dr, e = D.projs.find(x => x.id === cm.pid) || {};
+    if (!dr.name.trim()) throw new Error('Hãy nhập tên dự án trước');
+    if (!e.id && D.projs.length >= 30) throw new Error('Mỗi người tối đa 30 dự án');
+    const o = { ...e, name: dr.name.trim().slice(0, 120), desc: String(dr.desc || '').slice(0, 2000), status: dr.status, progress: pct(dr.progress), kind: dr.kind === 'sub' ? 'sub' : 'main', owner: P.pageName || P.name, ownerName: P.name, ownerUid: P.id };
+    if (o.kind === 'sub' && dr.parentId) o.parentId = dr.parentId; else delete o.parentId;
+    if (dr.bg) o.bgImg = dr.bg; else delete o.bgImg;
+    const saved = await Store.put('projects', o);
+    cm.pid = (saved && saved.id) || o.id || cm.pid;
+    D = await load(P);
+    return cm.pid;
+  }
+  function composer() {
+    if (!cm.open || !P) return;
+    let ov = $id('cmOv');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'cmOv'; ov.className = 'cm-ov'; document.body.appendChild(ov); document.body.classList.add('cm-lock'); }
+    const dr = cm.dr, v = cm.view, e = D.projs.find(x => x.id === cm.pid) || {};
+    const title = v === 'main' ? (cm.pid ? 'Chỉnh sửa bài viết' : 'Tạo bài viết') : cbName(v);
+    ov.innerHTML = `<div class="cm-box" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="cm-hd">${v !== 'main' ? '<button type="button" class="cm-x cm-back" data-cm="back" aria-label="Quay lại">←</button>' : '<span></span>'}<h3>${esc(title)}</h3><button type="button" class="cm-x" data-cm="close" aria-label="Đóng">×</button></div><div class="cm-bd" id="cmBody"></div></div>`;
+    const body = $id('cmBody');
+    if (v === 'main') {
+      body.innerHTML = `<div class="cm-u">${Avatar.html(P, 'sm')}<div><b>${esc(hideEmail(P.pageName || P.name))}</b><div class="cm-chips"><select id="cmKind" aria-label="Loại dự án"><option value="main" ${dr.kind !== 'sub' ? 'selected' : ''}>Dự án chính</option><option value="sub" ${dr.kind === 'sub' ? 'selected' : ''}>Dự án phụ</option></select></div></div></div>
+        <input id="cmName" class="cm-name" maxlength="120" placeholder="Tên dự án" value="${esc(dr.name)}">
+        <textarea id="cmDesc" class="cm-ta" maxlength="2000" placeholder="Bạn đang nghĩ gì? Mô tả ngắn về dự án…">${esc(dr.desc)}</textarea>
+        ${dr.bg ? `<div class="cm-cover"><img src="${esc(dr.bg)}" alt="Ảnh bìa"><button type="button" data-cm="nocover" aria-label="Bỏ ảnh bìa">×</button></div>` : ''}
+        <div class="cm-add"><span>Thêm vào bài viết của bạn</span><div class="cm-icons">${CBTN.map(([k, ic, l, c]) => `<button type="button" data-cm="${k}" title="${esc(l)}"><i class="fa-solid ${ic}" style="color:${c}"></i><em>${esc(l)}</em></button>`).join('')}</div></div>
+        <button type="button" class="cm-post" id="cmPost" data-cm="post">${cm.pid ? 'Lưu' : 'Đăng'}</button>
+        <div class="cm-links">${cm.pid ? '<button type="button" data-cm="weekly">Đăng cập nhật theo tuần</button><button type="button" data-cm="del" class="cm-danger">Xoá bài viết</button>' : ''}</div>`;
+      const sync = () => { dr.name = $id('cmName').value; dr.desc = $id('cmDesc').value; dr.kind = $id('cmKind').value; $id('cmPost').disabled = !dr.name.trim(); };
+      ['cmName', 'cmDesc', 'cmKind'].forEach(id => { $id(id).oninput = sync; $id(id).onchange = sync; }); sync();
+      if (!cm.pid) setTimeout(() => $id('cmName') && $id('cmName').focus(), 30);
+    } else if (v === 'overview') {
+      const mains = D.projs.filter(x => x.kind !== 'sub' && x.id !== cm.pid);
+      body.innerHTML = `<label>Loại</label><select id="ovKind"><option value="main" ${dr.kind !== 'sub' ? 'selected' : ''}>Dự án chính</option><option value="sub" ${dr.kind === 'sub' ? 'selected' : ''}>Dự án phụ</option></select>
+        <label>Thuộc dự án chính (chỉ cho dự án phụ)</label><select id="ovParent"><option value="">— Không —</option>${mains.map(x => `<option value="${esc(x.id)}" ${dr.parentId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        <label>Trạng thái</label><select id="ovStatus">${['Kế hoạch', 'Đang làm', 'Tạm dừng', 'Hoàn thành'].map(s => `<option ${dr.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <label>Tiến độ (%)</label><div class="prog"><input type="range" id="ovPr" min="0" max="100" value="${pct(dr.progress)}"><input type="text" id="ovPn" inputmode="numeric" maxlength="3" value="${pct(dr.progress)}"></div>
+        <button type="button" class="cm-post" data-cm="back" style="margin-top:16px">Xong</button>`;
+      const pr = $id('ovPr'), pn = $id('ovPn');
+      pr.oninput = () => { pn.value = pr.value; dr.progress = pct(pr.value); };
+      pn.oninput = () => { pn.value = pn.value.replace(/\D/g, '').slice(0, 3); if (pn.value !== '') { dr.progress = pct(pn.value); pr.value = dr.progress; } };
+      pn.onblur = () => { pn.value = pct(pn.value); };
+      $id('ovKind').onchange = ev => { dr.kind = ev.target.value; }; $id('ovParent').onchange = ev => { dr.parentId = ev.target.value; }; $id('ovStatus').onchange = ev => { dr.status = ev.target.value; };
+    } else {
+      ed = { grp: v, sec: (ed && ed.grp === v ? ed.sec : GROUPS[v][0]), id: '', photo: '', cover: '', pid: cm.pid };
+      editor(body);
+    }
+  }
+  document.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-cm]'); const ov = ev.target.id === 'cmOv';
+    if (ov && cm.open) { closeComposer(); return; }
+    if (!b || !cm.open) return;
+    const k = b.dataset.cm;
+    try {
+      if (k === 'close') { closeComposer(); return; }
+      if (k === 'back') { cm.view = 'main'; composer(); return; }
+      if (k === 'nocover') { cm.dr.bg = ''; composer(); return; }
+      if (k === 'cover') { pick(async f => { try { cm.dr.bg = await shrink(f, 960, .75, 150000); composer(); } catch (x) { say(x.message); } }); return; }
+      if (k === 'overview') { cm.view = 'overview'; composer(); return; }
+      if (k === 'weekly') { await saveDraft(); closeComposer(); view.tab = 'manage'; paint(); window.scrollTo(0, 0); return; }
+      if (k === 'del') {
+        if (!confirm('Xoá bài viết này cùng toàn bộ nội dung bên trong?')) return;
+        for (const u of D.ups.filter(u => u.projectId === cm.pid)) await Store.del('updates', u.id);
+        for (const u of (D.uc || []).filter(u => u.projectId === cm.pid)) await Store.del('ucontent', u.id);
+        await Store.del('projects', cm.pid); closeComposer(); say('Đã xoá bài viết'); reload(); return;
+      }
+      if (k === 'post') {
+        b.disabled = true; await saveDraft(); closeComposer(); say('Đã lưu bài viết'); reload(); return;
+      }
+      if (GROUPS[k]) { if (!cm.pid) await saveDraft(); cm.view = k; composer(); }
+    } catch (x) { say(x.message || x.code || 'Chưa thực hiện được'); const p = $id('cmPost'); if (p) p.disabled = false; }
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && cm.open) closeComposer(); });
+
+  function editProject(pid) {
+    const m = cur(); if (!m) { location.hash = '#/login'; return; }
+    pendingEdit = pid; view = { id: m.id, tab: 'home', edit: false }; resetState();
+    if (location.hash === '#/u/' + m.id) { if (P && P.id === m.id) { const x = pendingEdit; pendingEdit = ''; openComposer(x); } } else location.hash = '#/u/' + m.id;
+  }
+
+
   // Từ trang dự án: chủ dự án bấm "Chỉnh sửa" để vào thẳng tab quản lý
   function openManage(uid) { view = { id: uid, tab: 'manage', edit: false }; resetState(); location.hash = '#/u/' + uid; }
 
-  window.Social = { page, ensureProfile, sync, openManage, restoreMenu, profiles, reset: bust };
+  window.Social = { page, ensureProfile, sync, openManage, editProject, restoreMenu, profiles, reset: bust };
 
   /* ---------- CSS ---------- */
   const css = document.createElement('style');
@@ -550,6 +657,70 @@ html[data-theme=dark] .yh-chip{background:#1e293b;color:#e2e8f0}
 html[data-theme=dark] .yh-chip.on{background:#e2e8f0;color:#0f172a}
 html[data-theme=dark] .lk-btn{background:#111c31;border-color:#26364f;color:#e2e8f0}
 html[data-theme=dark] .lk-btn.on{background:#4c1d24;border-color:#b91c1c;color:#fca5a5}
-@media(max-width:560px){.so-head{margin-top:-40px}.so-av .av{width:100px;height:100px;font-size:2.6rem}.so-info{padding-top:12px}.so-acts{padding-top:0;width:100%}}`;
+@media(max-width:560px){.so-head{margin-top:-40px}.so-av .av{width:100px;height:100px;font-size:2.6rem}.so-info{padding-top:12px}.so-acts{padding-top:0;width:100%}}
+.so-comp{margin:14px 0 0;padding:14px 16px}
+.so-cb{display:flex;align-items:center;gap:12px}
+.so-cin{flex:1;min-width:0;text-align:left;border:0;border-radius:99px;background:#f1f5f9;color:#64748b;font:inherit;font-size:1rem;padding:11px 18px;cursor:pointer}
+.so-cin:hover{background:#e2e8f0}
+.so-cq{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0}
+.so-cq button{flex:1 1 120px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;background:none;color:#475569;font:inherit;font-size:.9rem;font-weight:600;padding:9px 10px;cursor:pointer}
+.so-cq button:hover{background:#f1f5f9}
+body.cm-lock{overflow:hidden}
+.cm-ov{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;background:rgba(15,23,42,.55);overflow-y:auto}
+.cm-box{width:100%;max-width:560px;background:#fff;color:#0f172a;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.cm-hd{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #e2e8f0}
+.cm-hd h3{margin:0;text-align:center;font-size:1.2rem;font-weight:800}
+.cm-x{width:36px;height:36px;border:0;border-radius:50%;background:#e2e8f0;color:#334155;font-size:1.3rem;line-height:1;cursor:pointer;padding:0}
+.cm-x:hover{background:#cbd5e1}
+.cm-bd{padding:16px;max-height:76vh;overflow-y:auto}
+.cm-u{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.cm-chips select{margin-top:2px;border:0;border-radius:8px;background:#e2e8f0;color:#334155;font:inherit;font-size:.82rem;font-weight:700;padding:4px 8px;width:auto}
+.cm-name{width:100%;border:0!important;outline:0!important;box-shadow:none!important;background:none!important;font:inherit;font-size:1.25rem;font-weight:700;padding:6px 0!important;color:inherit}
+.cm-ta{width:100%;min-height:130px;border:0!important;outline:0!important;box-shadow:none!important;background:none!important;resize:vertical;font:inherit;font-size:1.05rem;padding:6px 0!important;color:inherit}
+.cm-name::placeholder,.cm-ta::placeholder{color:#94a3b8}
+.cm-cover{position:relative;margin:8px 0}.cm-cover img{width:100%;max-height:200px;object-fit:cover;border-radius:12px;display:block}
+.cm-cover button{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(15,23,42,.75);color:#fff;cursor:pointer;font-size:1.1rem;padding:0}
+.cm-add{margin-top:10px;border:1px solid #cbd5e1;border-radius:12px;padding:10px 12px}
+.cm-add>span{display:block;font-weight:700;font-size:.92rem;margin-bottom:8px}
+.cm-icons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cm-icons button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;border-radius:10px;background:none;padding:10px 4px;font:inherit;cursor:pointer;color:inherit}
+.cm-icons button:hover{background:#f1f5f9}
+.cm-icons i{font-size:1.45rem}.cm-icons em{font-style:normal;font-size:.74rem;font-weight:600;text-align:center;line-height:1.2;color:#475569}
+.cm-post{width:100%;margin-top:14px;border:0;border-radius:10px;background:#0284c7;color:#fff;font:inherit;font-weight:700;padding:11px;cursor:pointer}
+.cm-post:disabled{background:#e2e8f0;color:#94a3b8;cursor:default}
+.cm-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px}
+.cm-links button{border:0;background:none;color:#0284c7;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;padding:2px 0}
+.cm-links .cm-danger{color:#dc2626}
+.cm-bd label{display:block;margin:12px 0 4px;font-weight:600;font-size:.88rem}
+.yc-w{position:relative;min-width:0}
+.yc-meta .yc-tx{flex:1}
+.yc-more{flex:none;align-self:flex-start;width:34px;height:34px;border:0;border-radius:50%;background:none;color:#475569;font-size:1.1rem;cursor:pointer;padding:0}
+.yc-more:hover{background:#e2e8f0}
+.yc-menu{position:fixed;z-index:80;width:250px;max-height:80vh;overflow-y:auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 14px 40px rgba(15,23,42,.22);padding:6px}
+.yc-menu[hidden]{display:none}
+.yc-menu button,.yc-menu a{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:9px;padding:9px 10px;font:inherit;font-size:.9rem;font-weight:600;color:#1e293b;text-decoration:none;text-align:left;cursor:pointer}
+.yc-menu button:hover,.yc-menu a:hover{background:#f1f5f9}
+.yc-menu i{width:18px;text-align:center;color:#0284c7}
+.yc-menu hr{border:0;border-top:1px solid #e2e8f0;margin:5px 0}
+.yc-menu small{display:block;padding:4px 10px;color:#94a3b8;font-weight:700;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em}
+.yc-prev{position:fixed;z-index:70;width:320px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 16px 44px rgba(15,23,42,.25);padding:14px;pointer-events:none;font-size:.88rem;color:#334155}
+.yc-prev[hidden]{display:none}
+.yc-prev b.pv-t{display:block;font-size:1rem;color:#0f172a;margin-bottom:4px}
+.yc-prev p{margin:6px 0;line-height:1.5;overflow-wrap:anywhere}
+.yc-prev .pv-bar{height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin:6px 0}.yc-prev .pv-bar i{display:block;height:100%;background:#0284c7}
+.yc-prev .pv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.yc-prev .pv-chips span{padding:2px 9px;border-radius:99px;background:#e0f2fe;color:#0369a1;font-size:.74rem;font-weight:700}
+.yc-prev .pv-up{margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:.82rem}
+html[data-theme=dark] .so-cin,html[data-theme=dark] .cm-chips select,html[data-theme=dark] .cm-x{background:#1e293b;color:#cbd5e1}
+html[data-theme=dark] .so-cq,html[data-theme=dark] .cm-hd,html[data-theme=dark] .yc-menu hr,html[data-theme=dark] .yc-prev .pv-up{border-color:#26364f}
+html[data-theme=dark] .so-cq button,html[data-theme=dark] .cm-icons em,html[data-theme=dark] .yc-more{color:#cbd5e1}
+html[data-theme=dark] .so-cq button:hover,html[data-theme=dark] .cm-icons button:hover,html[data-theme=dark] .yc-menu button:hover,html[data-theme=dark] .yc-menu a:hover,html[data-theme=dark] .yc-more:hover{background:#1e293b}
+html[data-theme=dark] .cm-box,html[data-theme=dark] .yc-menu,html[data-theme=dark] .yc-prev{background:#0f172a;color:#e2e8f0;border-color:#26364f}
+html[data-theme=dark] .cm-add{border-color:#334155}
+html[data-theme=dark] .yc-menu button,html[data-theme=dark] .yc-menu a,html[data-theme=dark] .yc-prev b.pv-t{color:#e2e8f0}
+html[data-theme=dark] .yc-prev{color:#cbd5e1}
+html[data-theme=dark] .yc-prev .pv-bar{background:#26364f}
+html[data-theme=dark] .yc-prev .pv-chips span{background:#0c4a6e;color:#bae6fd}
+html[data-theme=dark] .cm-post:disabled{background:#1e293b;color:#64748b}`;
   document.head.appendChild(css);
 })();
