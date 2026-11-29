@@ -3648,3 +3648,37 @@ html[data-theme=dark] #soMg input:not([type=file]):not([type=range]),html[data-t
 html[data-theme=dark] #soMg input[type=file],html[data-theme=dark] .cm-bd input[type=file]{background:#0f1a2e;border-color:#475569;color:#cbd5e1}
 html[data-theme=dark] #soMg .item{border-color:#26364f}
 html[data-theme=dark] .pthumbs .pth{background:#1e293b;border-color:#334155}
+
+/* ===== v25: đồng bộ giao diện (chấm online, avatar bạn bè, ô nhập, bộ chọn loại dự án) ===== */
+/* 1) Chấm xanh online: luôn nằm ở góc dưới bên phải avatar, giống avatar trên thanh điều hướng */
+.avw{position:relative!important;display:inline-flex!important;flex:none!important;align-items:center;justify-content:center;line-height:0;vertical-align:middle}
+.avw>.av{margin:0;display:inline-flex}
+.avw>.av-dot{position:absolute!important;right:0!important;bottom:0!important;top:auto!important;left:auto!important;margin:0!important;display:block!important;width:10px;height:10px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;background:#22c55e;pointer-events:none;transform:none!important}
+.avw>.av.sm+.av-dot{width:9px;height:9px}
+.avw>.av.lg+.av-dot,.avw>.av.xl+.av-dot{width:16px;height:16px;border-width:3px;right:4%!important;bottom:4%!important}
+html[data-theme=dark] .avw>.av-dot{border-color:#111c31}
+/* 2) Avatar trong danh sách bạn bè / theo dõi: vuông, cắt giữa, không méo, chữ cái căn giữa */
+.so-row .av,.so-rl .av,.so-req .av{flex:none;width:30px;height:30px;min-width:30px;aspect-ratio:1/1;border-radius:50%;object-fit:cover;object-position:center;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;line-height:1}
+.so-row>.avw,.so-rl>.avw{width:30px;height:30px}
+.ms-av .av,.ac-row .av{object-fit:cover;object-position:center;aspect-ratio:1/1}
+/* 3) Ô nhập trong form thêm/sửa dự án chính, dự án phụ và mục nội dung: cùng kiểu với các khung chuẩn */
+#soEd input:not([type=file]):not([type=range]):not([type=radio]):not([type=checkbox]),#soEd textarea,#soEd select,
+#edF input:not([type=file]):not([type=range]):not([type=radio]):not([type=checkbox]),#edF textarea,#edF select,
+#mgPf input:not([type=file]):not([type=range]),#mgPf textarea,#mgPf select,#mgUf input:not([type=file]),#mgUf textarea,#mgUf select,
+.adm .card form input:not([type=file]):not([type=range]):not([type=radio]):not([type=checkbox]),.adm .card form textarea,.adm .card form select,
+.cm-bd input[type=text],.cm-bd input:not([type]){width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:#0f172a;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:11px 14px;outline:0;transition:border-color .15s,box-shadow .15s}
+#soEd textarea,#edF textarea,#mgPf textarea,#mgUf textarea,.adm .card form textarea{min-height:96px;resize:vertical;line-height:1.5}
+#soEd input:focus,#soEd textarea:focus,#soEd select:focus,#edF input:focus,#edF textarea:focus,#edF select:focus,.adm .card form input:focus,.adm .card form textarea:focus,.adm .card form select:focus,
+.cm-bd input[type=text]:focus{border-color:var(--so,#0284c7);box-shadow:0 0 0 3px rgba(2,132,199,.18);background:#fff}
+#soEd label,#edF label,.adm .card form label{display:block;margin:12px 0 4px;font-weight:600;font-size:.88rem}
+#soEd .two,#edF .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){#soEd .two,#edF .two{grid-template-columns:1fr}}
+html[data-theme=dark] #soEd input:not([type=file]):not([type=range]):not([type=radio]):not([type=checkbox]),html[data-theme=dark] #soEd textarea,html[data-theme=dark] #soEd select,
+html[data-theme=dark] #edF input:not([type=file]):not([type=range]):not([type=radio]):not([type=checkbox]),html[data-theme=dark] #edF textarea,html[data-theme=dark] #edF select,
+html[data-theme=dark] .adm .card form input:not([type=file]):not([type=range]):not([type=radio]):not([type=checkbox]),html[data-theme=dark] .adm .card form textarea,html[data-theme=dark] .adm .card form select,
+html[data-theme=dark] .cm-bd input[type=text]{background:#0f1a2e;color:#e2e8f0;border-color:#334155}
+html[data-theme=dark] #soEd label,html[data-theme=dark] #edF label,html[data-theme=dark] .adm .card form label{color:#a7b4c7}
+/* 4) Bộ chọn Dự án chính / Dự án phụ dưới avatar */
+.so-kind{display:inline-flex;gap:6px;margin-top:10px;padding:3px;border-radius:99px;background:rgba(148,163,184,.18)}
+.so-kind button{border:0;border-radius:99px;background:none;color:inherit;font:inherit;font-size:.82rem;font-weight:700;padding:6px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,color .15s}
+.so-kind button.on{background:var(--so,#0284c7);color:#fff}
