@@ -335,8 +335,14 @@
     rp: null,                                           // tin đang được trả lời { id, name, text }
     put: (col, o) => rawPut(col, o),                    // ghi không kèm trích dẫn trả lời (dùng cho chuyển tiếp)
     reacts: {},                                         // mid -> [{uid,k}]
-    setReacts(list) {
-      const m = {}; (list || []).forEach(r => { if (r && r.mid && okK(r.k)) (m[r.mid] = m[r.mid] || []).push({ uid: r.uid, k: nk(r.k) }); });
+    setReacts(list, scope) {                            // mỗi nguồn (chat admin, chat riêng…) có phạm vi riêng nên không ghi đè nhau
+      this._sc = this._sc || {}; this._sc[scope || 'main'] = list || [];
+      const m = {}, seen = new Set();
+      Object.values(this._sc).forEach(l => l.forEach(r => {
+        if (!r || !r.mid || !okK(r.k)) return;
+        const key = r.mid + '|' + r.uid; if (seen.has(key)) return; seen.add(key);
+        (m[r.mid] = m[r.mid] || []).push({ uid: r.uid, k: nk(r.k) });
+      }));
       this.reacts = m;
     },
     get: mid => Msgx.reacts[mid] || [],
@@ -355,8 +361,8 @@
     },
     // Phần đứng trước nội dung bong bóng: "đã chuyển tiếp" + khối tin gốc được trả lời
     pre(id, it) {
-      const c = this.ctx || {}, m = (it && (it.fwd || it.reply)) ? it : (c.find && !isAi(id) && c.find(id)); if (!m || m.recalled) return '';
-      return (m.fwd ? '<small class="fw-tag">↪ Đã chuyển tiếp</small>' : '') + (m.reply && m.reply.text != null ? `<div class="rp-q"><b>${e(m.reply.name || '')}</b><span>${e(m.reply.text)}</span></div>` : '');
+      const c = this.ctx || {}, m = (it && (it.fwd || it.reply || it.proj)) ? it : (c.find && !isAi(id) && c.find(id)); if (!m || m.recalled) return '';
+      return (m.proj && window.ycardMini ? `<div class="dm-proj" data-chat-close>${window.ycardMini(m.proj)}</div>` : '') + (m.fwd ? '<small class="fw-tag">↪ Đã chuyển tiếp</small>' : '') + (m.reply && m.reply.text != null ? `<div class="rp-q"><b>${e(m.reply.name || '')}</b><span>${e(m.reply.text)}</span></div>` : '');
     },
     actbtn(id, mine) {                                  // nút ☺ (thả cảm xúc) + ⋮ (trả lời / chuyển tiếp / chỉnh sửa)
       return `<button type="button" class="rx-btn" data-rx="${e(id)}" aria-label="Thả cảm xúc" title="Thả cảm xúc">☺</button>`
@@ -365,51 +371,54 @@
     more(btn) {                                         // menu ⋮: Trả lời / Chuyển tiếp / Chỉnh sửa (tin của mình)
       if (toggled(btn)) return;
       const mid = btn.dataset.more, c = this.ctx || {}, m = !isAi(mid) && c.find && c.find(mid); if (!m || m.recalled) return;
-      const canEdit = btn.dataset.mine === '1' && !(m.media && m.media.length && Attach.isPh(m.text));
+      const mineM = btn.dataset.mine === '1', canEdit = mineM && !c.noEdit && !(m.media && m.media.length && Attach.isPh(m.text));
       const p = document.createElement('div'); p.id = 'msgMenu'; p.setAttribute('role', 'menu');
       p.innerHTML = `<button type="button" data-reply="${e(mid)}" role="menuitem">💬 Trả lời</button><button type="button" data-fwd="${e(mid)}" role="menuitem">↪ Chuyển tiếp</button>`
-        + (canEdit ? `<button type="button" data-edit="${e(mid)}" role="menuitem">✏️ Chỉnh sửa</button>` : '');
+        + (canEdit ? `<button type="button" data-edit="${e(mid)}" role="menuitem">✏️ Chỉnh sửa</button>` : '')
+        + (mineM && c.recall ? `<button type="button" class="mm-del" data-recall="${e(mid)}" role="menuitem">↩ Thu hồi</button>` : '');
       openFloat(p, btn);
     },
     reply(mid, an) {                                    // trích dẫn tin xuống khung nhập
       const c = this.ctx || {}, m = c.find && c.find(mid); if (!m || m.recalled) return;
       const raw = String(m.text || ''), txt = (Attach.isPh(raw) || !raw) ? '[Tệp đính kèm]' : raw;
-      this.rp = { id: m.id, name: m.from === 'admin' ? 'Admin' : (m.userName || 'Người dùng'), text: txt.slice(0, 120) };
-      let n = an; while (n && !(n.querySelector && n.querySelector('form.ms-form,form.ac-form'))) n = n.parentElement;
-      const form = n && n.querySelector('form.ms-form,form.ac-form'); if (!form) { this.rp = null; return say('Không tìm thấy khung nhập tin'); }
+      this.rp = { id: m.id, name: m.from === 'admin' ? 'Admin' : (m.userName || m.fromName || 'Người dùng'), text: txt.slice(0, 120) };
+      let n = an; while (n && !(n.querySelector && n.querySelector('form.ms-form,form.ac-form,form.dm-form'))) n = n.parentElement;
+      const form = n && n.querySelector('form.ms-form,form.ac-form,form.dm-form'); if (!form) { this.rp = null; return say('Không tìm thấy khung nhập tin'); }
       this.clearReply();
-      this.rp = { id: m.id, name: m.from === 'admin' ? 'Admin' : (m.userName || 'Người dùng'), text: txt.slice(0, 120) };
+      this.rp = { id: m.id, name: m.from === 'admin' ? 'Admin' : (m.userName || m.fromName || 'Người dùng'), text: txt.slice(0, 120) };
       const bar = document.createElement('div'); bar.className = 'rp-bar';
       bar.innerHTML = `<div><b>Đang trả lời ${e(this.rp.name)}</b><span>${e(this.rp.text)}</span></div><button type="button" data-rpx aria-label="Huỷ trả lời">×</button>`;
       form.parentNode.insertBefore(bar, form);
       const ta = form.querySelector('textarea,input[type=text],input:not([type])'); if (ta) ta.focus();
     },
     clearReply() { this.rp = null; document.querySelectorAll('.rp-bar').forEach(x => x.remove()); },
-    fwd(mid) {                                          // chuyển tiếp tin sang cuộc trò chuyện với người khác
+    fwd(mid) {                                          // chuyển tiếp tin sang cuộc trò chuyện với bạn bè
       const c = this.ctx || {}, m = c.find && c.find(mid); if (!m || m.recalled) return;
-      Promise.resolve(c.targets ? c.targets() : []).catch(() => []).then(tg => {
-      tg = tg || [];
-      if (!tg.length) return say('Bạn chưa có bạn bè nào để chuyển tiếp.');
-      const old = document.getElementById('fwOv'); if (old) old.remove();
-      const ov = document.createElement('div'); ov.id = 'fwOv'; ov.className = 'me-ov';
-      const prev = (Attach.isPh(m.text) || !m.text) ? '[Tệp đính kèm]' : String(m.text).slice(0, 120);
-      const rows = f => tg.filter(t => !f || String(t.name || '').toLowerCase().includes(f)).slice(0, 60).map(t => `<button type="button" class="fw-row" data-fwto="${e(t.id)}">${t.av || ''}<span>${e(t.name || 'Người dùng')}</span></button>`).join('') || '<p class="fw-none">Không có người nhận phù hợp.</p>';
-      ov.innerHTML = `<div class="me-card" role="dialog" aria-label="Chuyển tiếp tin nhắn"><h4>Chuyển tiếp tới bạn bè</h4><div class="rp-q"><span>${e(prev)}</span></div>
-        <input type="search" class="fw-q" placeholder="Tìm tên bạn bè…" autocomplete="off"><div class="fw-list">${rows('')}</div>
-        <div class="me-act"><button type="button" class="me-no" data-fwx>Đóng</button></div></div>`;
-      document.body.appendChild(ov);
-      const close = () => ov.remove(), q = ov.querySelector('.fw-q');
-      q.oninput = () => { ov.querySelector('.fw-list').innerHTML = rows(q.value.trim().toLowerCase()); };
-      ov.addEventListener('click', async ev => {
-        if (ev.target === ov || ev.target.closest('[data-fwx]')) return close();
-        const b = ev.target.closest('[data-fwto]'); if (!b) return;
-        b.disabled = true;
-        try {
-          const t = tg.find(x => String(x.id) === b.dataset.fwto); if (!t || !t.send) throw new Error('Không gửi được tới người này');
-          await t.send(m); say('Đã chuyển tiếp tới ' + (t.name || 'người dùng')); close();
-        } catch (x) { b.disabled = false; say(x.message || 'Chưa chuyển tiếp được'); }
-      });
-    
+      this.pickTarget({ title: 'Chuyển tiếp tới bạn bè', preview: (Attach.isPh(m.text) || !m.text) ? '[Tệp đính kèm]' : String(m.text).slice(0, 120), targets: c.targets ? c.targets() : [], send: t => t.send(m), done: t => 'Đã chuyển tiếp tới ' + (t.name || 'bạn bè') });
+    },
+    // Popup chọn người nhận (danh sách bạn bè + ô tìm kiếm): dùng cho chuyển tiếp tin và chia sẻ dự án
+    pickTarget(o) {
+      Promise.resolve(o.targets).catch(() => []).then(tg => {
+        tg = tg || [];
+        if (!tg.length) return say('Bạn chưa có bạn bè nào để gửi.');
+        const old = document.getElementById('fwOv'); if (old) old.remove();
+        const ov = document.createElement('div'); ov.id = 'fwOv'; ov.className = 'me-ov';
+        const rows = f => tg.filter(t => !f || String(t.name || '').toLowerCase().includes(f)).slice(0, 60).map(t => `<button type="button" class="fw-row" data-fwto="${e(t.id)}">${t.av || ''}<span>${e(t.name || 'Người dùng')}</span></button>`).join('') || '<p class="fw-none">Không có người nhận phù hợp.</p>';
+        ov.innerHTML = `<div class="me-card" role="dialog" aria-label="${e(o.title)}"><h4>${e(o.title)}</h4><div class="rp-q"><span>${e(o.preview || '')}</span></div>
+          <input type="search" class="fw-q" placeholder="Tìm tên bạn bè…" autocomplete="off"><div class="fw-list">${rows('')}</div>
+          <div class="me-act"><button type="button" class="me-no" data-fwx>Đóng</button></div></div>`;
+        document.body.appendChild(ov);
+        const close = () => ov.remove(), q = ov.querySelector('.fw-q');
+        q.oninput = () => { ov.querySelector('.fw-list').innerHTML = rows(q.value.trim().toLowerCase()); };
+        ov.addEventListener('click', async ev => {
+          if (ev.target === ov || ev.target.closest('[data-fwx]')) return close();
+          const b = ev.target.closest('[data-fwto]'); if (!b) return;
+          b.disabled = true;
+          try {
+            const t = tg.find(x => String(x.id) === b.dataset.fwto); if (!t) throw new Error('Không gửi được tới người này');
+            await o.send(t); say(o.done ? o.done(t) : 'Đã gửi'); close();
+          } catch (x) { b.disabled = false; say(x.message || 'Chưa gửi được'); }
+        });
       });
     },
     edit(mid) {
@@ -462,7 +471,7 @@
   if (window.Store && rawPut && !Store._rpw) {
     try {
       Store.put = (col, doc) => {
-        if (col === 'messages' && doc && !doc.id && !doc.recalled && Msgx.rp && document.querySelector('.rp-bar')) { doc = { ...doc, reply: Msgx.rp }; Msgx.clearReply(); }
+        if ((col === 'messages' || col === 'dms') && doc && !doc.id && !doc.recalled && Msgx.rp && document.querySelector('.rp-bar')) { doc = { ...doc, reply: Msgx.rp }; Msgx.clearReply(); }
         return rawPut(col, doc);
       };
       Store._rpw = 1;
@@ -478,6 +487,7 @@
     const rk = t.closest('[data-react]'); if (rk) { closeFloat(); Msgx.react(rk.dataset.mid, rk.dataset.react); return; }
     const pl = t.closest('[data-rxplus]'); if (pl) { Msgx.plus(pl.dataset.rxplus); return; }
     const rn = t.closest('[data-rxnew]'); if (rn) { closeFloat(); rxPush(rn.dataset.rxnew); Msgx.react(rn.dataset.mid, rn.dataset.rxnew); return; }
+    const rcl = t.closest('[data-recall]'); if (rcl) { closeFloat(); const c = Msgx.ctx || {}, id = rcl.dataset.recall; if (c.recall && confirm('Thu hồi tin nhắn này?')) Promise.resolve(c.recall(id)).catch(x => say(x.message || 'Chưa thu hồi được')); return; }
     const rp = t.closest('[data-reply]'); if (rp) { const an = floatEl && floatEl._for; closeFloat(); Msgx.reply(rp.dataset.reply, an); return; }
     const fw = t.closest('[data-fwd]'); if (fw) { closeFloat(); Msgx.fwd(fw.dataset.fwd); return; }
     if (t.closest('[data-rpx]')) { Msgx.clearReply(); return; }
@@ -516,6 +526,8 @@
 .fw-list{max-height:34vh;overflow-y:auto}.fw-none{text-align:center;color:#64748b;font-size:.88rem;margin:12px 0}
 .fw-sv{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid #e2e8f0;word-break:break-word}.fw-sv span{flex:1}.fw-sv small{display:block;color:#64748b;font-size:.7rem}
 .fw-sv button{border:0;background:none;font-size:1.1rem;cursor:pointer;color:#be123c}
+#msgMenu button.mm-del{color:#be123c}#msgMenu button.mm-del:hover{background:#fff1f2}
+html[data-theme=dark] #msgMenu button.mm-del{color:#fca5a5}
 html[data-theme=dark] #rxPop button.rx-plus{background:#1e293b;color:#e2e8f0}
 html[data-theme=dark] .rp-bar{background:#16233b;border-color:#26364f;border-left-color:#818cf8;color:#e2e8f0}html[data-theme=dark] .rp-bar b{color:#a5b4fc}
 html[data-theme=dark] .rp-q{background:rgba(255,255,255,.08)}
