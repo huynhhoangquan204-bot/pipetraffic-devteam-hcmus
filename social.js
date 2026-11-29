@@ -23,10 +23,9 @@
   const ACC = { sky: '#0284c7', indigo: '#4f46e5', emerald: '#059669', rose: '#e11d48', amber: '#d97706', violet: '#7c3aed' };
   const ACC_VN = { sky: 'Xanh da trời', indigo: 'Chàm', emerald: 'Xanh lá', rose: 'Hồng', amber: 'Cam', violet: 'Tím' };
   const COLOR_VN = { sky: 'Xanh da trời', indigo: 'Chàm', cyan: 'Xanh ngọc', rose: 'Hồng', emerald: 'Xanh lá' };
-  const isoWeek = () => {
-    const d = new Date(), t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = t.getUTCDay() || 7;
-    t.setUTCDate(t.getUTCDate() + 4 - n); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
-    return `Tuần ${Math.ceil(((t - y) / 864e5 + 1) / 7)}/${t.getUTCFullYear()}`;
+  const isoWeek = () => {   // giữ tên cũ cho đỡ sửa nhiều chỗ: trả về NGÀY hôm nay dạng DD/MM/YYYY
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
   };
 
   // Thu nhỏ ảnh: cạnh dài tối đa `max` px, JPEG, cố gắng dưới `limit` ký tự (mỗi bản ghi Firestore tối đa 1MB)
@@ -119,7 +118,7 @@
     return { struck: raw.filter(x => x.strike), projs, fers, fing, friends: [...f1, ...f2].filter(x => x.status === 'accepted'), reqIn: f2.filter(x => x.status === 'pending'), rel, profs, ups, uc, st };
   }
 
-  async function page(id, c) {
+  async function page(id, c, sub) {
     ctx = c; const m = cur(), tk = ++token;
     if (!id) { if (m) location.replace('#/u/' + m.id); else location.hash = '#/login'; return; }
     ctx.wrap('<div class="loading">Đang tải trang…</div>');
@@ -128,6 +127,7 @@
     if (tk !== token) return;
     if (!p) { ctx.wrap('<p>Không tìm thấy trang này. <a class="plink" href="#/">Về trang Pipe Traffic</a></p>'); return; }
     if (view.id !== id) { view = { id, tab: 'home', edit: false }; resetState(); }
+    if (sub === 'followers' || sub === 'friends') view.tab = sub; else if (view.tab === 'followers' || view.tab === 'friends') view.tab = 'home';   // trang danh sách riêng: #/u/<id>/followers | friends
     P = p; D = await load(p);
     if (tk !== token) return;
     paint();
@@ -275,13 +275,21 @@
     } else if (tab === 'manage' && own) body = '<div id="soMg"></div>';
     else if (tab === 'edit' && own) body = '<div id="soEd"></div>';
 
+    if (tab === 'followers' || tab === 'friends') {   // trang danh sách riêng, có nút quay lại trang cá nhân
+      ctx.wrap(`<div class="so so-sub" style="--so:${acc}"><div class="so-subin">
+        <a class="plink" href="#/u/${esc(p.id)}">&larr; Trang cá nhân</a>
+        <h1 class="so-subh" data-no-i18n>${esc(hideEmail(p.pageName || p.name))}</h1>
+        <div class="so-kind"><a href="#/u/${esc(p.id)}/followers" class="${tab === 'followers' ? 'on' : ''}">Người theo dõi · Đang theo dõi</a><a href="#/u/${esc(p.id)}/friends" class="${tab === 'friends' ? 'on' : ''}">Bạn bè</a></div>
+        ${banners}<div class="so-body" data-autotr>${body}</div></div></div>`);
+      wire(); setMenu(); return;
+    }
     const kd = tab === 'sub' ? 'sub' : tab === 'main' ? 'main' : (view.kind === 'sub' ? 'sub' : 'main');   // loại dự án đang chọn dưới avatar
     ctx.wrap(`<div class="so" style="--so:${acc}">
       <div class="so-cover" ${okImg(p.cover) ? `style="background-image:url(${p.cover})"` : ''}></div>
       <div class="so-head"><div class="so-av">${Avatar.html(p, 'xl')}</div>
         <div class="so-info"><h1 data-no-i18n>${esc(hideEmail(p.pageName || p.name))}</h1>
           ${p.pageName ? `<p class="so-by" data-no-i18n>${esc(hideEmail(p.name))}</p>` : ''}
-          <p class="so-stats"${p.id === 'admin' ? ' hidden' : ''}><button type="button" class="so-stat" data-so="tab" data-tab="followers"><b>${d.fers.length}</b> người theo dõi</button> · <button type="button" class="so-stat" data-so="tab" data-tab="followers"><b>${d.fing.length}</b> đang theo dõi</button> · <button type="button" class="so-stat" data-so="tab" data-tab="friends"><b>${d.friends.length}</b> bạn bè</button></p>
+          <p class="so-stats"${p.id === 'admin' ? ' hidden' : ''}><a class="so-stat" href="#/u/${esc(p.id)}/followers"><b>${d.fers.length}</b> người theo dõi</a> · <a class="so-stat" href="#/u/${esc(p.id)}/followers"><b>${d.fing.length}</b> đang theo dõi</a> · <a class="so-stat" href="#/u/${esc(p.id)}/friends"><b>${d.friends.length}</b> bạn bè</a></p>
         </div><div class="so-acts">${acts}</div></div>
       ${banners}${edit}
       <div class="so-body" data-autotr>${body}</div></div>`);
@@ -349,7 +357,7 @@
     const el = $('#mobile-menu'); if (!el || !P) return;
     if (!mainMenu) mainMenu = el.innerHTML;
     const cls = 'block w-full text-left py-2 text-slate-700 hover:text-sky-600 font-medium border-b border-slate-100';
-    el.innerHTML = [['home', 'fa-house', 'Trang cá nhân'], ['followers', 'fa-user-group', 'Người theo dõi'], ['friends', 'fa-user-check', 'Bạn bè']]
+    el.innerHTML = `<a href="#/" class="${cls}"><i class="fa-solid fa-layer-group text-sky-500 mr-2"></i> ${T('Các dự án', 'Projects')}</a>` + [['home', 'fa-house', 'Trang cá nhân'], ['followers', 'fa-user-group', 'Người theo dõi'], ['friends', 'fa-user-check', 'Bạn bè']]
       .map(([k, ic, l]) => `<button type="button" data-sotab="${k}" class="${cls}${view.tab === k ? ' so-m-on' : ''}"><i class="fa-solid ${ic} text-sky-500 mr-2"></i> ${l}</button>`).join('')
       + (cur() && cur().id === P.id ? `<button type="button" data-sonew class="${cls}"><i class="fa-solid fa-plus text-sky-500 mr-2"></i> <span class="so-newt">${view.kind === 'sub' ? T('Thêm dự án phụ', 'New Subproject') : T('Thêm dự án chính', 'New Main Project')}</span></button>` : '')
       + '<div id="menuSettings"></div><div id="authSlotM"></div>';
@@ -363,7 +371,10 @@
     const b = e.target.closest('[data-sotab]'); if (!b || !P) return;
     if (typeof toggleMobileMenu === 'function') toggleMobileMenu(true);
     if (b.dataset.sotab === 'msg') { if (!cur()) { location.hash = '#/login'; return; } if (window.DM) DM.openList(); return; }
-    view.tab = b.dataset.sotab; if (view.tab === 'main' || view.tab === 'sub') view.kind = view.tab; paint(); window.scrollTo(0, 0);
+    const t = b.dataset.sotab;
+    if (t === 'followers' || t === 'friends') { location.hash = '#/u/' + P.id + '/' + t; return; }
+    if (view.tab === 'followers' || view.tab === 'friends') { view.tab = t; location.hash = '#/u/' + P.id; return; }
+    view.tab = t; if (t === 'main' || t === 'sub') view.kind = t; paint(); window.scrollTo(0, 0);
   });
   document.addEventListener('click', e => {   // nút "Thêm dự án" trong menu ☰: tự chọn đúng loại đang active dưới avatar
     const b = e.target.closest('[data-sonew]'); if (!b || !P) return;
@@ -390,7 +401,7 @@
       <div class="card" style="margin-top:14px"><h2>Dự án của bạn</h2>${d.projs.map(x => `<div class="item"><div><b>${esc(x.name)}</b> <span class="tag">${x.kind === 'sub' ? 'Phụ' : 'Chính'}</span> <span class="tag">${esc(x.status)}</span> <small class="muted">${pct(x.progress)}%</small></div>
         <div><a class="btn ghost sm" href="#/p/${esc(x.id)}">Xem</a> <button type="button" class="btn ghost sm" data-pe="${esc(x.id)}">Sửa</button> <button type="button" class="btn danger" data-pd="${esc(x.id)}">Xoá</button></div></div>`).join('') || '<p class="muted">Chưa có dự án.</p>'}</div>
       <div class="card" style="margin-top:14px"><h2>${eu.id ? 'Sửa cập nhật' : 'Đăng cập nhật theo tuần'}</h2>${d.projs.length ? `<form id="mgUf"><div class="two"><div><label>Dự án</label><select name="projectId">${d.projs.map(x => `<option value="${esc(x.id)}" ${eu.projectId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
-      <div><label>Tuần</label><input name="week" required maxlength="40" value="${esc(eu.week || isoWeek())}"></div></div>
+      <div><label>Ngày (DD/MM/YYYY)</label><input name="week" required maxlength="40" value="${esc(eu.week || isoWeek())}"></div></div>
       <label>Tiêu đề</label><input name="title" required maxlength="160" value="${esc(eu.title)}"><label>Nội dung</label><textarea name="content" required maxlength="4000">${esc(eu.content)}</textarea>
       <label>Ảnh (tối đa 4, tự nén) · PDF nhỏ (dưới ~550KB)</label><input type="file" id="mgF" accept="image/*,application/pdf" multiple><div class="pthumbs" id="mgThumbs"></div>
       <label>Link video, PDF hoặc Google Drive (mỗi dòng một link)</label><textarea name="links" rows="3" placeholder="https://www.youtube.com/watch?v=...">${esc(mg.links)}</textarea>
@@ -605,8 +616,7 @@
     }
   }
   document.addEventListener('click', async ev => {
-    const b = ev.target.closest('[data-cm]'); const ov = ev.target.id === 'cmOv';
-    if (ov && cm.open) { closeComposer(); return; }
+    const b = ev.target.closest('[data-cm]');   // bấm ra nền tối KHÔNG đóng: chỉ đóng bằng nút ×
     if (!b || !cm.open) return;
     const k = b.dataset.cm;
     try {
@@ -628,7 +638,6 @@
       if (GROUPS[k]) { if (!cm.pid) await saveDraft(); cm.view = k; composer(); }
     } catch (x) { say(x.message || x.code || 'Chưa thực hiện được'); const p = $id('cmPost'); if (p) p.disabled = false; }
   });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && cm.open) closeComposer(); });
   document.addEventListener('click', ev => {   // menu ☰ chọn dự án trong hộp đăng bài
     if (!cm.open) return;
     const menu = $id('cmPmenu'); if (!menu) return;
@@ -655,7 +664,7 @@
     ov.innerHTML = `<div class="cm-box" role="dialog" aria-modal="true" aria-label="Weekly Update"><div class="cm-hd"><span></span><h3>${T('Cập nhật theo tuần', 'Weekly Update')}</h3><button type="button" class="cm-x" data-wk="close" aria-label="Đóng">×</button></div>
       <div class="cm-bd"><form id="wkF" autocomplete="off">
         <div class="two"><div><label>Dự án</label><select name="projectId">${D.projs.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
-        <div><label>Tuần</label><input type="text" name="week" required maxlength="40" value="${esc(isoWeek())}"></div></div>
+        <div><label>Ngày (DD/MM/YYYY)</label><input type="text" name="week" required maxlength="40" value="${esc(isoWeek())}"></div></div>
         <label>Tiêu đề</label><input type="text" name="title" required maxlength="160">
         <label>Nội dung</label><textarea name="content" required maxlength="4000"></textarea>
         <label>Ảnh (tối đa 4, tự nén) · PDF nhỏ (dưới ~550KB)</label><input type="file" id="wkFile" accept="image/*,application/pdf" multiple><div class="pthumbs" id="wkThumbs"></div>
