@@ -1,6 +1,6 @@
 /* ===== Popup chat của admin (kiểu Messenger) =====
    Bấm nút 💬 trên thanh trên -> hiện danh sách hội thoại với người dùng -> chọn một người để chat -> nút ← quay về danh sách.
-   Dùng lại Chat / Msgx / Avatar (messenger.js) và Attach (attach.js) nên có ảnh, video, thả cảm xúc, thu hồi như bên người dùng.
+   Dùng lại Chat / Msgx / Avatar (messenger.js) và Attach (attach.js) nên có ảnh, video, thả cảm xúc, trả lời, chuyển tiếp như bên người dùng.
    Bình luận không còn ở nút này: đã chuyển vào menu ☰ > Bình luận. */
 (function () {
   'use strict';
@@ -43,7 +43,7 @@ html[data-theme=dark] .ac-form textarea{background:#111c31;border-color:#26364f}
 `;
   document.head.appendChild(css);
 
-  const useCtx = () => { Msgx.ctx = { uid: () => (Store.uid && Store.uid()) || 'admin', th: id => (msgs.find(m => m.id === id) || {}).uid, find: id => msgs.find(m => m.id === id), redraw: () => draw() }; };
+  const useCtx = () => { Msgx.ctx = { uid: () => (Store.uid && Store.uid()) || 'admin', th: id => (msgs.find(m => m.id === id) || {}).uid, find: id => msgs.find(m => m.id === id), redraw: () => draw(), targets: () => Object.values(U).filter(u => u && u.id && u.id !== cur).map(u => ({ id: u.id, name: u.name || u.pageName || 'Người dùng', send: m => Msgx.put('messages', { uid: u.id, userName: u.name || '', from: 'admin', text: m.text, ...(m.media && m.media.length ? { media: m.media } : {}), fwd: true, projectId: '', projectName: '' }) })) }; };
   const byUser = () => { const by = {}; msgs.forEach(m => (by[m.uid] = by[m.uid] || []).push(m)); Object.values(by).forEach(l => l.sort((a, b) => a.ts - b.ts)); return by; };
   const user = (id, l) => U[id] || { name: l && l.userName };
 
